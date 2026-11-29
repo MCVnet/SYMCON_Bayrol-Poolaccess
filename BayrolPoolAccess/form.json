@@ -91,7 +91,7 @@
         },
         {
           "type": "Label",
-          "caption": "Die Variable „Poolübersicht“ zeigt Messwerte und einen aufklappbaren Detailbereich."
+          "caption": "Für die Poolübersicht die Instanz „Bayrol PoolAccess“ direkt zur Kachelvisualisierung hinzufügen. Die Variable „Poolübersicht“ bleibt verfügbar."
         }
       ]
     },

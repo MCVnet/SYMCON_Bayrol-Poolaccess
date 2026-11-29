@@ -15,6 +15,7 @@ class BayrolPoolAccess extends IPSModule
     public function Create()
     {
         parent::Create();
+        $this->SetVisualizationType(INSTANCE_VISUALIZATION_TYPE_HTML);
         $this->RegisterPropertyString('DeviceSerial', '');
         $this->RegisterPropertyString('DeviceToken', '');
         $this->RegisterPropertyString('MQTTPassword', '*'); // Legacy setting, ignored; upstream uses literal *
@@ -75,6 +76,7 @@ class BayrolPoolAccess extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+        $this->SetVisualizationType(INSTANCE_VISUALIZATION_TYPE_HTML);
         $this->MaintainRegularVariables();
         // Remove the obsolete HTTP fallback status variable from upgrades.
         $this->MaintainVariable('HTTPFallbackState', 'HTTP Fallback Status', 3, '', 29, false);
@@ -669,6 +671,8 @@ class BayrolPoolAccess extends IPSModule
         return true;
     }
     private const DEVICE_STATUS_LABELS = ['17.0' => 'Offline', '17.4' => 'Online'];
+    // The PoolAccess MQTT integration treats 19.96 as filtration on for topic 5.29.
+    private const FLOW_STATUS_LABELS = ['19.96' => 'Filtration ein'];
     private const DOSING_STATUS_LABELS = ['19.17' => 'Aktiviert', '19.18' => 'Deaktiviert'];
     private const CANISTER_STATUS_LABELS = ['19.257' => 'Kein Füllstandssensor', '19.258' => 'Voll', '19.259' => 'Leer'];
 
@@ -698,6 +702,42 @@ class BayrolPoolAccess extends IPSModule
         '19.356' => 'Dosierung bei aktueller Pumpenleistung pausiert',
     ];
 
+    // Topic 10 codes documented by the upstream MessagesSensor.
+    private const ALARM_LABELS = [
+        '8.5' => 'Filterpumpe aus (kein Signal vom Paddelschalter)',
+        '8.6' => 'Filterpumpe aus (kein 230-V-Signal)',
+        '8.7' => 'Einschaltverzögerung',
+        '8.8' => 'Gas in der Zelle erkannt, Salzelektrolyse gestoppt',
+        '8.9' => 'Redoxwert seit mehreren Tagen zu niedrig, Salzelektrolyse im Sicherheitsmodus',
+        '8.10' => 'Redoxwert seit mehreren Tagen zu niedrig, Salzelektrolyse gestoppt',
+        '8.11' => 'Redoxwert seit mehreren Tagen zu niedrig',
+        '8.12' => 'Redoxwert steigt zu langsam, Salzelektrolyse im Sicherheitsmodus',
+        '8.13' => 'Redoxwert steigt zu langsam, Salzelektrolyse gestoppt',
+        '8.14' => 'Redoxwert steigt zu langsam',
+        '8.15' => 'Gestoppt (pH-Fehler)',
+        '8.16' => 'Gestoppt (Redox-Fehler)',
+        '8.17' => 'pH-Minus-Kanister leer',
+        '8.18' => 'pH-Plus-Kanister leer',
+        '8.19' => 'Salzelektrolyse wegen Salzmangel gestoppt',
+        '8.20' => 'Salzgehalt niedrig (Zellschutz)',
+        '8.21' => 'Salzgehalt unter dem Sollbereich',
+        '8.22' => 'Produktion zu niedrig',
+        '8.23' => 'pH zu hoch',
+        '8.24' => 'pH zu niedrig',
+        '8.25' => 'Wassertemperatur zu niedrig, Salzelektrolyse gestoppt',
+        '8.26' => 'Wassertemperatur niedrig, Salzelektrolyse gestoppt',
+        '8.27' => 'Temperatur niedrig (Zellschutz)',
+        '8.28' => 'Redox zu hoch',
+        '8.29' => 'Redox zu niedrig',
+        '8.30' => 'Kein Zellstrom',
+        '8.31' => 'Tägliche Filterlaufzeit möglicherweise zu kurz',
+        '8.32' => 'Chlorkanister leer',
+        '8.33' => 'Alles in Ordnung',
+        '8.34' => 'Software-Neustart',
+        '8.35' => 'Anlage eingeschaltet',
+        '8.36' => 'Auf Werkseinstellungen zurückgesetzt',
+    ];
+
     private function DescribeCode(string $code, array $labels = []): string
     {
         if ($code === '') {
@@ -720,6 +760,7 @@ class BayrolPoolAccess extends IPSModule
         $system = GetValueString($this->GetGroupedVariableID('SystemMessageCode'));
         $alarms = json_decode($alarmJson);
         $codes = array_merge([$system], is_array($alarms) ? $alarms : [$alarms]);
+        $labels = self::SYSTEM_MESSAGE_LABELS + self::ALARM_LABELS;
         foreach ($codes as $entry) {
             if (!is_string($entry) && !is_int($entry) && !is_float($entry)) {
                 continue;
@@ -732,8 +773,8 @@ class BayrolPoolAccess extends IPSModule
                 $messages[$code] = $code;
                 continue;
             }
-            $label = self::SYSTEM_MESSAGE_LABELS[$code] ?? null;
-            $message = $this->DescribeCode($code, self::SYSTEM_MESSAGE_LABELS);
+            $label = $labels[$code] ?? null;
+            $message = $this->DescribeCode($code, $labels);
             $messages[$label ?? $message] = $message;
         }
         return array_values($messages);
@@ -782,7 +823,7 @@ class BayrolPoolAccess extends IPSModule
         $alarms = $rawValue('Alarms');
         $rows = [
             'Gerätestatus' => $this->DescribeCode($rawValue('SystemStatus'), self::DEVICE_STATUS_LABELS),
-            'Durchfluss' => $this->DescribeCode($rawValue('FlowState')),
+            'Durchfluss' => $this->DescribeCode($rawValue('FlowState'), self::FLOW_STATUS_LABELS),
             'Systemmeldung' => $this->DescribeCode($rawValue('SystemMessageCode'), self::SYSTEM_MESSAGE_LABELS),
             'pH-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('PHDoseRate')) . ' %',
             'Redox-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('RedoxDoseRate')) . ' %',
@@ -805,7 +846,7 @@ class BayrolPoolAccess extends IPSModule
         $messageSummary = 'Meldungen' . ($messages === [] ? '' : ' (' . count($messages) . ')');
         $messageBody = $messages === [] ? '<p>Keine Statusmeldungen empfangen</p>' : '<ul>' . $messageItems . '</ul>';
         if ($alarms !== '') {
-            $messageBody .= '<details class="raw-alarms"><summary>Alarm-Rohdaten</summary><div class="alarm">' . $esc($alarms) . '</div></details>';
+            $messageBody .= '<details class="raw-alarms" data-panel="raw"><summary>Meldungs-Rohdaten</summary><div class="alarm">' . $esc($alarms) . '</div></details>';
         }
         $productImage = 'https://www.bayrol.de/sites/bayrol/files/product_file/2025-06/Product-Visual_Automatic-Cl-pH_BAYROL-Technik_0.png';
         $css = <<<'CSS'
@@ -898,14 +939,51 @@ CSS;
         if (!$mini) {
             $html .= '<div class="strip"><span>pH-Dosierung <strong>' . $phDose . ' %</strong></span><span>Redox-Dosierung <strong>' . $rxDose . ' %</strong></span></div>';
         }
-        $html .= '<details class="message-list"' . (!$mini && $messages !== [] ? ' open' : '') . '><summary>' . $esc($messageSummary)
+        $html .= '<details class="message-list" data-panel="messages"' . (!$mini && $messages !== [] ? ' open' : '') . '><summary>' . $esc($messageSummary)
             . '</summary><div class="contents">' . $messageBody . '</div></details>';
         $summary = $mini ? 'Anlagendetails' : '<span>⚙ &nbsp; Anlagendetails anzeigen</span><span class="chevron">⌄</span>';
         $healthDetails = $mini ? '<div class="notice">' . $esc(implode(' · ', $health)) . '</div>' : '';
-        $html .= '<details><summary>' . $summary . '</summary><div class="contents">' . $healthDetails . $details
+        $html .= '<details data-panel="device"><summary>' . $summary . '</summary><div class="contents">' . $healthDetails . $details
             . '</div></details>'
             . '</main></body></html>';
-        $this->SetGroupedValue('Dashboard', $html);
+        $dashboardID = $this->GetGroupedVariableID('Dashboard');
+        if (GetValueString($dashboardID) !== $html) {
+            SetValue($dashboardID, $html);
+            $this->UpdateVisualizationValue($html);
+        }
+    }
+
+    public function GetVisualizationTile(): string
+    {
+        $dashboardID = $this->FindGroupedVariable('Dashboard');
+        $html = $dashboardID === false ? '' : GetValueString($dashboardID);
+        if ($html === '') {
+            $html = '<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body>'
+                . '<main class="shell">Warte auf die Poolübersicht.</main></body></html>';
+        }
+
+        $script = <<<'HTML'
+<script>
+function handleMessage(html) {
+    if (typeof html !== 'string') return;
+    const next = new DOMParser().parseFromString(html, 'text/html');
+    const current = document.querySelector('main.shell');
+    const replacement = next.querySelector('main.shell');
+    if (!current || !replacement) return;
+    const expanded = new Map(Array.from(current.querySelectorAll('details[data-panel]'),
+        (details) => [details.dataset.panel, details.open]));
+    replacement.querySelectorAll('details[data-panel]').forEach((details) => {
+        if (expanded.has(details.dataset.panel)) details.open = expanded.get(details.dataset.panel);
+    });
+    if (!document.head.querySelector('style') && next.head.querySelector('style')) {
+        document.head.append(next.head.querySelector('style'));
+    }
+    document.body.className = next.body.className;
+    current.replaceWith(replacement);
+}
+</script>
+HTML;
+        return str_replace('</body>', $script . '</body>', $html);
     }
 
  }

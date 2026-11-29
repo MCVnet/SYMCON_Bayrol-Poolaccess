@@ -1,11 +1,9 @@
 {
   "id": "{E5AF3917-80B7-4F6A-B43F-D026B612AB3F}",
-  "name": "Bayrol Direct MQTT",
+  "name": "Bayrol PoolAccess",
   "type": 3,
   "vendor": "Bayrol",
-  "aliases": [
-    "Bayrol PoolAccess"
-  ],
+  "aliases": [],
   "parentRequirements": [
     "{79827379-F36E-4ADA-8A95-5F8D1DC92FA9}"
   ],
@@ -14,5 +12,5 @@
     "{018EF6B5-AB94-40C6-AA53-46943E824ACF}"
   ],
   "prefix": "BAYMQ",
-  "url": ""
+  "url": "https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess"
 }

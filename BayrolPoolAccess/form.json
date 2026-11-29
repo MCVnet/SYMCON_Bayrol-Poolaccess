@@ -2,7 +2,7 @@
   "elements": [
     {
       "type": "Label",
-      "caption": "BAYROL POOLACCESS | Direkte MQTT-Anbindung. Nur lesender Zugriff. Zugangsdaten bleiben in der lokalen Instanz."
+      "caption": "Bayrol PoolAccess · Lesender Zugriff auf die BAYROL-Anlage."
     },
     {
       "type": "ExpansionPanel",
@@ -118,7 +118,7 @@
         {
           "type": "Button",
           "caption": "Verbindung prüfen",
-          "onClick": "echo BAYMQ_Refresh($id) ? GetValueString(IPS_GetObjectIDByIdent(\"Stage\", $id)) : GetValueString(IPS_GetObjectIDByIdent(\"Error\", $id));"
+          "onClick": "echo BAYMQ_Refresh($id) ? GetValueString(IPS_GetObjectIDByIdent(\"Stage\", IPS_GetObjectIDByIdent(\"BayrolGroupDiagnostics\", $id))) : GetValueString(IPS_GetObjectIDByIdent(\"Error\", IPS_GetObjectIDByIdent(\"BayrolGroupDiagnostics\", $id)));"
         },
         {
           "type": "Button",
@@ -128,7 +128,7 @@
         {
           "type": "Button",
           "caption": "Visu aktualisieren",
-          "onClick": "BAYMQ_UpdateDashboard($id); echo GetValueString(IPS_GetObjectIDByIdent(\"DataQuality\", $id));"
+          "onClick": "BAYMQ_UpdateDashboard($id); echo GetValueString(IPS_GetObjectIDByIdent(\"DataQuality\", IPS_GetObjectIDByIdent(\"BayrolGroupDiagnostics\", $id)));"
         },
         {
           "type": "Button",

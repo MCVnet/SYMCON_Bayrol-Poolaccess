@@ -1,10 +1,10 @@
 {
   "id": "{328D4246-B308-47C5-B8E4-91EF1A23BC71}",
   "author": "Matthias Vogel",
-  "name": "Bayrol PoolAccess – Direct MQTT",
+  "name": "Bayrol PoolAccess",
   "url": "https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess",
-  "version": "1.1.0",
-  "build": 105,
+  "version": "1.1.1",
+  "build": 106,
   "date": 0,
   "compatibility": {
     "version": "8.2"

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-11-29)
+
+- Modul und Bibliothek heißen **Bayrol PoolAccess**.
+- Vorhandene Variablen werden unter Beibehaltung ihrer Objekt-IDs in drei Unterordner verschoben. Die bisherigen Modulverknüpfungen werden durch die Originalvariablen ersetzt.
+
 ## 1.1.0 (2026-11-29)
 
 - pH- und Redox-Status, aktuelle Meldungsliste und überarbeitete Mini-Kachel.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 (2026-11-29)
+
+- Die Poolübersicht ist direkt als Instanzkachel verfügbar. Die vorhandene HTMLBox-Variable heißt **Visualisierung** und behält ihre Objekt-ID.
+- Die größere Mini-Kachel zeigt pH, Redox und Wassertemperatur. Status, Meldungen und Anlagendetails stehen in der Standardansicht.
+- Der Kacheltitel ist abschaltbar. Ab Symcon 9.1 lässt sich auch der äußere Symcon-Titel über dieselbe Einstellung ausblenden.
+- Bestätigte Status- und Meldungscodes erscheinen als Klartext. Die Dokumentation enthält eine Übersicht häufiger BAYROL-Codes.
+- Der Button zur GitHub-Dokumentation ist breiter.
+
 ## 1.1.1 (2026-11-29)
 
 - Modul und Bibliothek heißen **Bayrol PoolAccess**.

@@ -82,15 +82,28 @@ Alle Modulvariablen liegen in drei Unterordnern der Instanz: **Poolübersicht un
 
 In der Kachelvisualisierung die **Instanz Bayrol PoolAccess** als Kachel einfügen. Die Instanz stellt die Poolübersicht direkt bereit und aktualisiert sie bei neuen Messwerten. Die bisherige Variable **Poolübersicht** bleibt für vorhandene HTMLBox-Kacheln verfügbar.
 
-Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** auswählen. Sie zeigt den Verbindungsstatus und die drei Messwerte auf bis zu 280 px Breite. Statusmeldungen stehen beim jeweiligen Messwert. **Meldungen** zeigt die Anzahl und lässt sich aufklappen. Dosierung und Datenqualität stehen unter **Anlagendetails**. Der **Titel der Mini-Kachel** lässt sich frei ändern. Bei bestehenden Instanzen bleibt zunächst das Standardlayout ausgewählt.
+Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** auswählen. Sie zeigt einen frei einstellbaren Titel sowie pH, Redox und Wassertemperatur mit größerer Schrift auf bis zu 380 px Breite. Verbindungsstatus, Meldungen und Anlagendetails stehen in der Standardansicht. Bei bestehenden Instanzen bleibt zunächst das Standardlayout ausgewählt.
 
 Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis drei Messwertspalten, fluide Größen und umbrechende Texte. Beide Themes und die aufklappbaren Details bleiben erhalten. Schmale oder niedrige Kacheln benötigen bei Bedarf vertikales Scrollen; die Kachelhöhe wird in Symcon eingestellt. Details zu Änderungen und Prüfung: [Responsive Tests](docs/RESPONSIVE-TESTS.md).
 
 
-- Kompaktes Dashboard mit pH, Redox, Wassertemperatur und zwei Themes (Hell/Dunkel). Empfangene pH- und Redox-Statusmeldungen erscheinen direkt beim jeweiligen Messwert, auch in der Mini-Kachel.
+- Kompaktes Dashboard mit pH, Redox, Wassertemperatur und zwei Themes (Hell/Dunkel). Empfangene pH- und Redox-Statusmeldungen erscheinen direkt beim jeweiligen Messwert, in der Standardansicht.
 - Die Poolübersicht zeigt bekannte Zustände im Klartext, etwa **Online** oder **Filtration ein**. Für unzugeordnete Zustände erscheint **Bedeutung unbekannt**. Die Symcon-Rohvariablen und die aufklappbaren Meldungs-Rohdaten enthalten die empfangenen Codes.
 - Die Meldungsliste zeigt die aktuell vom Modul empfangenen pH-, Redox- und Systemmeldungen. Meldungs-Rohdaten bleiben aufklappbar. Die Liste enthält keinen historischen Geräteverlauf.
 - Das Gerätebild wird von der BAYROL-Website geladen und kann bei fehlender Erreichbarkeit oder Änderung des Bildpfades entfallen. Bildrechte liegen beim jeweiligen Rechteinhaber.
+
+## Häufige BAYROL-Codes
+
+| Code | Bedeutung |
+|---|---|
+| `8.33` | Alles in Ordnung. Genießen Sie Ihren Pool! |
+| `19.173` | Alles läuft reibungslos. |
+| `17.4` | Gerät online |
+| `19.96` | Filtration ein |
+| `19.17` | Automatische pH- bzw. Redox-Regelung aktiviert |
+| `19.257` | Kein Füllstandssensor am jeweiligen Kanister |
+
+`8.33` ist eine Anlagenmeldung. `19.173` ist ein Statuscode. Beide können gleichzeitig eintreffen und erscheinen in der Standardansicht als Klartext unter **Meldungen**.
 
 ## Updates von vorhandenen Modulen
 

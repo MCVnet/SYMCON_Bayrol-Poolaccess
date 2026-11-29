@@ -63,37 +63,82 @@ class BayrolDirectMQTT extends IPSModule
         $this->SetTimerInterval('Refresh', 0);
         $this->SetTimerInterval('HealthCheck', 60000);
         $this->MaintainDiagnostics();
-        $this->UpdateDashboard();
         $interval = max(60, min(3600, $this->ReadPropertyInteger('ReadInterval')));
         $auto = $this->ReadPropertyBoolean('Active') && $this->ReadPropertyBoolean('ActiveReads');
         $this->SetTimerInterval('ReadMeasurements', $auto ? $interval * 1000 : 0);
         $this->SetDiagnostic('ReadMode', $auto ? 'Aktiv – alle ' . $interval . ' Sekunden' : 'Deaktiviert');
         $this->SetDiagnostic('ReadWireFormat', 'QoS 0, Payload leer (Original-Bridge)');
         $this->SetTimerInterval('KeepAlive', $this->ReadPropertyBoolean('Active') ? 15000 : 0);
-        if (!$this->ReadPropertyBoolean('Active')) {
+        if ($this->ReadPropertyBoolean('Active')) {
+            $this->Refresh();
+        } else {
             $this->SetBuffer('MQTTState', 'offline');
             $this->SetValue('Connected', false);
+            $this->SetValue('Error', '');
+            $this->SetValue('Stage', 'Deaktiviert');
             $this->SetDiagnostic('StreamState', 'Deaktiviert');
-            return;
         }
-        $state = $this->GetBuffer('MQTTState');
-        // Applying display or diagnostic settings must not send CONNECT again on the same session.
-        if (in_array($state, ['connecting', 'subscribing', 'subscribed'], true)
-            && $this->HasActiveParent()
-            && $this->GetBuffer('MQTTConnectionKey') === $this->MQTTConnectionKey()) {
-            if ($state === 'subscribed') {
-                $this->SetDiagnostic('StreamState', 'Dauerempfang aktiv');
-            }
-            return;
+        $this->UpdateDashboard();
+    }
+    public function MessageSink($TimeStamp, $SenderID, $Message, $Data)
+    {
+        parent::MessageSink($TimeStamp, $SenderID, $Message, $Data);
+        if ($Message === IM_CHANGESTATUS && $SenderID === (int)$this->GetBuffer('WatchedWebSocket')
+            && $Data[0] !== IS_ACTIVE) {
+            $this->ResetMQTTSession();
+            $this->UpdateDashboard();
         }
-        $this->SetBuffer('MQTTState', 'waiting');
+    }
+
+    private function ResetMQTTSession(): void
+    {
+        $this->SetBuffer('MQTTConnectionKey', '');
         $this->SetBuffer('MQTTBuffer', '');
+        $this->SetBuffer('MQTTState', 'waiting');
         $this->SetBuffer('LastMQTTPacket', '0');
         $this->SetBuffer('AutoReadQueued', '0');
         $this->SetBuffer('LastPing', '0');
-        $this->SetDiagnostic('StreamState', 'Warte auf WebSocket-Verbindung');
-        $this->Refresh();
+        $this->SetValue('Connected', false);
     }
+
+    private function RestartWebSocket(int $parent): bool
+    {
+        foreach (IPS_GetInstanceList() as $instance) {
+            if ($instance !== $this->InstanceID && IPS_GetInstance($instance)['ConnectionID'] === $parent) {
+                return $this->errorState('WebSocket-Neustart benötigt einen eigenen WS Client für diese Bayrol-Instanz.');
+            }
+        }
+        if (IPS_HasChanges($parent)) {
+            return $this->errorState('Offene Änderungen am WS Client zuerst übernehmen.');
+        }
+        $this->SetValue('Connected', false);
+        try {
+            if (!IPS_SetProperty($parent, 'Active', false)) {
+                return $this->errorState('WebSocket konnte nicht getrennt werden.');
+            }
+            try {
+                $closed = IPS_ApplyChanges($parent);
+                if ($closed) {
+                    $this->ResetMQTTSession();
+                }
+            } finally {
+                $restored = IPS_SetProperty($parent, 'Active', true) && IPS_ApplyChanges($parent);
+            }
+            if (!$restored) {
+                return $this->errorState('WebSocket konnte nicht wieder aktiviert werden. WS Client prüfen.');
+            }
+            if (!$closed) {
+                return $this->errorState('WebSocket konnte nicht getrennt werden.');
+            }
+        } catch (Throwable $e) {
+            return $this->errorState('WebSocket-Neustart fehlgeschlagen. WS Client prüfen.');
+        }
+        $this->SetValue('Error', '');
+        $this->SetValue('Stage', 'WebSocket-Neustart angefordert; warte auf Verbindung');
+        $this->SetDiagnostic('StreamState', 'WebSocket-Neustart angefordert');
+        return true;
+    }
+
     public function GetCompatibleParents(): string
     {
         return json_encode([
@@ -160,9 +205,8 @@ class BayrolDirectMQTT extends IPSModule
         return GetValueInteger($this->GetIDForIdent($ident));
     }
 
-    private function MQTTConnectionKey(): string
+    private function MQTTConnectionKey(int $parent): string
     {
-        $parent = IPS_GetInstance($this->InstanceID)['ConnectionID'];
         $serial = trim($this->ReadPropertyString('DeviceSerial'));
         $token = trim($this->ReadPropertyString('DeviceToken'));
         return hash('sha256', $parent . "\0" . $serial . "\0" . $token);
@@ -185,17 +229,60 @@ class BayrolDirectMQTT extends IPSModule
     }
     public function Refresh(): bool
     {
+        $lock = 'BayrolMQTTConnect_' . $this->InstanceID;
+        if (!IPS_SemaphoreEnter($lock, 0)) {
+            return true; // Another refresh already owns the connection attempt.
+        }
+        try {
+            return $this->RefreshMQTT();
+        } finally {
+            IPS_SemaphoreLeave($lock);
+        }
+    }
+
+    private function RefreshMQTT(): bool
+    {
+        if (!$this->ReadPropertyBoolean('Active')) return $this->errorState('Dauerverbindung ist deaktiviert.');
         $serial = trim($this->ReadPropertyString('DeviceSerial'));
         $token = trim($this->ReadPropertyString('DeviceToken'));
-        $topic = 'd02/' . $serial . '/v/#';
         if (!preg_match('/^[A-Za-z0-9-]{4,64}$/D', $serial)) return $this->errorState('Seriennummer ungültig');
         if (!preg_match('/^[0-9a-fA-F]{32}$/D', $token)) return $this->errorState('Gerätetoken muss 32 Hex-Zeichen haben');
-        // Wildcard is generated from the validated serial; the old field is ignored.
-        if (!$this->HasActiveParent()) return $this->errorState('WebSocket-Client nicht verbunden. URL und Aktivierung prüfen.');
-        if ($this->GetBuffer('MQTTState') === 'subscribed') {
-            $this->SetDiagnostic('Result', 'Dauerempfang läuft bereits; neue Nachrichten werden automatisch übernommen.');
-            return true;
+
+        $parent = IPS_GetInstance($this->InstanceID)['ConnectionID'];
+        $watched = (int)$this->GetBuffer('WatchedWebSocket');
+        if ($parent !== $watched) {
+            if ($watched !== 0) {
+                $this->UnregisterMessage($watched, IM_CHANGESTATUS);
+                $this->ResetMQTTSession();
+            }
+            $this->SetBuffer('WatchedWebSocket', (string)$parent);
+            if ($parent !== 0) {
+                $this->RegisterMessage($parent, IM_CHANGESTATUS);
+            }
         }
+        if (!$this->HasActiveParent()) {
+            $this->ResetMQTTSession();
+            return $this->errorState('WebSocket-Client nicht verbunden. URL und Aktivierung prüfen.');
+        }
+
+        $key = $this->MQTTConnectionKey($parent);
+        $previousKey = $this->GetBuffer('MQTTConnectionKey');
+        $state = $this->GetBuffer('MQTTState');
+        $now = time();
+        if ($previousKey !== '') {
+            if ($key === $previousKey) {
+                if ($state === 'subscribed' && $now - (int)$this->GetBuffer('LastMQTTPacket') <= 60) {
+                    $this->SetDiagnostic('Result', 'Dauerempfang läuft bereits; neue Nachrichten werden automatisch übernommen.');
+                    return true;
+                }
+                if (in_array($state, ['connecting', 'subscribing'], true)
+                    && $now - (int)$this->GetBuffer('LastPing') <= 25) {
+                    return true;
+                }
+            }
+            return $this->RestartWebSocket($parent);
+        }
+
         // Match app/mqtt/MqttClient.py and PoolAccessClient.py from the upstream bridge:
         // stable client ID during module lifetime, clean_session=false, keepalive=60,
         // username=token, MQTT password is literally '*'.
@@ -205,10 +292,12 @@ class BayrolDirectMQTT extends IPSModule
             $this->SetBuffer('StableClientId', $clientId);
         }
         $connect = $this->mqttString('MQTT') . chr(4) . chr(0xC0) . pack('n', 60) . $this->mqttString($clientId) . $this->mqttString($token) . $this->mqttString('*');
-        $this->SetBuffer('MQTTConnectionKey', $this->MQTTConnectionKey());
+        $this->SetBuffer('MQTTConnectionKey', $key);
         $this->SetBuffer('MQTTState', 'connecting');
         $this->SetBuffer('AutoReadQueued', '0');
         $this->SetBuffer('LastPing', (string)time());
+        $this->SetValue('Error', '');
+        $this->SetValue('Stage', 'MQTT-Anmeldung läuft über WebSocket');
         $this->SetDiagnostic('StreamState', 'MQTT CONNECT gesendet; warte auf CONNACK');
         $this->SetDiagnostic('Result', 'MQTT-Anmeldung läuft über WebSocket.');
         $this->SetDiagnostic('LastCheck', date('c'));
@@ -218,36 +307,22 @@ class BayrolDirectMQTT extends IPSModule
     public function KeepAlive(): void
     {
         if (!$this->ReadPropertyBoolean('Active')) return;
-        if (!$this->HasActiveParent()) {
-            $this->SetBuffer('MQTTState', 'waiting');
-            $this->SetValue('Connected', false);
-            $this->SetDiagnostic('StreamState', 'WebSocket offline – Symcon übernimmt Wiederverbindung');
-            return;
-        }
-        $state = $this->GetBuffer('MQTTState');
-        $now = time();
-        if ($state !== 'subscribed') {
-            if ($state !== 'connecting' || $now - (int)$this->GetBuffer('LastPing') > 25) {
-                $this->SetBuffer('LastPing', (string)$now);
-                $this->Refresh();
-            }
-            return;
-        }
-        if ($now - (int)$this->GetBuffer('LastMQTTPacket') > 60) {
-            $this->SetDiagnostic('StreamState', 'Keine MQTT-Antwort seit über 60 s; erneuter Verbindungsaufbau erforderlich');
-            $this->SetBuffer('MQTTState', 'waiting');
-            $this->SetValue('Connected', false);
+        $parent = IPS_GetInstance($this->InstanceID)['ConnectionID'];
+        if (!$this->HasActiveParent() || $this->GetBuffer('MQTTState') !== 'subscribed'
+            || $this->GetBuffer('MQTTConnectionKey') !== $this->MQTTConnectionKey($parent)
+            || time() - (int)$this->GetBuffer('LastMQTTPacket') > 60) {
             $this->Refresh();
+            $this->UpdateDashboard();
             return;
         }
         $this->sendPacket($this->mqttPacket(0xC0, ''));
-        $this->SetBuffer('LastPing', (string)$now);
     }
     public function ReceiveData($JSONString)
     {
         $obj = json_decode($JSONString, true);
         if (!is_array($obj) || !isset($obj['Buffer']) || !is_string($obj['Buffer'])) return '';
-        if (!$this->ReadPropertyBoolean('Active')) return '';
+        if (!$this->ReadPropertyBoolean('Active')
+            || !in_array($this->GetBuffer('MQTTState'), ['connecting', 'subscribing', 'subscribed'], true)) return '';
         $incoming = mb_convert_encoding($obj['Buffer'], 'ISO-8859-1', 'UTF-8');
         $buffer = $this->GetBuffer('MQTTBuffer') . $incoming;
         if (strlen($buffer) > 2097152) { $this->SetBuffer('MQTTBuffer', ''); $this->errorState('MQTT-Empfangspuffer zu groß'); return ''; }
@@ -259,8 +334,10 @@ class BayrolDirectMQTT extends IPSModule
                 $this->SetBuffer('LastMQTTPacket', (string)time());
                 $this->SetDiagnostic('LastPacket', date('c') . ' (Typ ' . $type . ')');
                 if ($type === 2) {
+                    if ($this->GetBuffer('MQTTState') !== 'connecting') continue;
                     if (strlen($body) < 2 || ord($body[1]) !== 0) { $this->errorState('CONNACK abgelehnt'); continue; }
                     $this->SetBuffer('MQTTState', 'subscribing');
+                    $this->SetBuffer('LastPing', (string)time());
                     $this->SetValue('Stage', 'MQTT angemeldet; SUBSCRIBE gesendet');
                     $topic = 'd02/' . trim($this->ReadPropertyString('DeviceSerial')) . '/v/#';
                     $subscribe = $this->mqttPacket(0x82, pack('n', 1) . $this->mqttString($topic) . chr(0));
@@ -273,6 +350,7 @@ class BayrolDirectMQTT extends IPSModule
                         $this->RequestMeasurements();
                     }
                 } elseif ($type === 9) {
+                    if ($this->GetBuffer('MQTTState') !== 'subscribing') continue;
                     if (strlen($body) < 3 || ord($body[2]) > 2) { $this->errorState('SUBSCRIBE verweigert'); continue; }
                     $this->SetBuffer('MQTTState', 'subscribed');
                     $this->SetValue('Connected', true);
@@ -473,19 +551,21 @@ class BayrolDirectMQTT extends IPSModule
             $health[] = $title . ': ' . $quality;
         }
         $this->SetValue('DataQuality', implode(' | ', $health));
-        $statusRaw = GetValueString($this->GetIDForIdent('SystemStatus'));
-        $flowRaw = GetValueString($this->GetIDForIdent('FlowState'));
+        $statusValue = function (string $ident): string {
+            $value = GetValueString($this->GetIDForIdent($ident));
+            return $value === '' ? 'Unbekannt' : $value;
+        };
         $alarms = GetValueString($this->GetIDForIdent('Alarms'));
         $rows = [
-            'Gerätestatus (Rohcode)' => $statusRaw !== '' ? $statusRaw : 'Unbekannt',
-            'Durchfluss (Rohcode)' => $flowRaw !== '' ? $flowRaw : 'Unbekannt',
+            'Gerätestatus (Rohcode)' => $statusValue('SystemStatus'),
+            'Durchfluss (Rohcode)' => $statusValue('FlowState'),
             'pH-Dosierleistung' => GetValueInteger($this->GetIDForIdent('PHDoseRate')) . ' %',
             'Redox-Dosierleistung' => GetValueInteger($this->GetIDForIdent('RedoxDoseRate')) . ' %',
-            'pH-Regelung (Rohcode)' => GetValueString($this->GetIDForIdent('PHEnabled')) ?: 'Unbekannt',
-            'Redox-Regelung (Rohcode)' => GetValueString($this->GetIDForIdent('RedoxEnabled')) ?: 'Unbekannt',
-            'pH-Kanister (Rohcode)' => GetValueString($this->GetIDForIdent('PHCanister')) ?: 'Unbekannt',
-            'Redox-Kanister (Rohcode)' => GetValueString($this->GetIDForIdent('RedoxCanister')) ?: 'Unbekannt',
-            'Firmware' => GetValueString($this->GetIDForIdent('Firmware')) ?: 'Unbekannt',
+            'pH-Regelung (Rohcode)' => $statusValue('PHEnabled'),
+            'Redox-Regelung (Rohcode)' => $statusValue('RedoxEnabled'),
+            'pH-Kanister (Rohcode)' => $statusValue('PHCanister'),
+            'Redox-Kanister (Rohcode)' => $statusValue('RedoxCanister'),
+            'Firmware' => $statusValue('Firmware'),
         ];
         $details = '';
         foreach ($rows as $label => $value) {

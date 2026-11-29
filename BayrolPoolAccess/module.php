@@ -704,6 +704,8 @@ class BayrolPoolAccess extends IPSModule
     ];
 
     // Topic 10 codes documented by the upstream MessagesSensor.
+    private const HIDDEN_MESSAGE_CODES = ['19.173', '8.33'];
+
     private const ALARM_LABELS = [
         '8.5' => 'Filterpumpe aus (kein Signal vom Paddelschalter)',
         '8.6' => 'Filterpumpe aus (kein 230-V-Signal)',
@@ -747,12 +749,28 @@ class BayrolPoolAccess extends IPSModule
         return $labels[$code] ?? 'Bedeutung unbekannt';
     }
 
+    private function VisibleAlarmData(string $alarmJson): string
+    {
+        $alarms = json_decode($alarmJson);
+        if (is_array($alarms)) {
+            $visible = array_values(array_filter($alarms, static fn(mixed $entry): bool =>
+                !is_scalar($entry) || !in_array(trim((string)$entry), self::HIDDEN_MESSAGE_CODES, true)
+            ));
+            if (count($visible) !== count($alarms)) {
+                return $visible === [] ? '' : json_encode($visible, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            }
+        } elseif (is_scalar($alarms) && in_array(trim((string)$alarms), self::HIDDEN_MESSAGE_CODES, true)) {
+            return '';
+        }
+        return $alarmJson;
+    }
+
     private function CurrentMessages(string $alarmJson): array
     {
         $messages = [];
         foreach (['PHStatus', 'RedoxStatus'] as $ident) {
             $status = GetValueString($this->GetGroupedVariableID($ident));
-            if ($status !== '') {
+            if ($status !== '' && !in_array($status, self::HIDDEN_MESSAGE_CODES, true)) {
                 $status = preg_match('/^\d+\.\d+$/D', $status) ? $this->DescribeCode($status) : $status;
                 $messages[$status] = $status;
             }
@@ -767,7 +785,7 @@ class BayrolPoolAccess extends IPSModule
                 continue;
             }
             $code = trim((string)$entry);
-            if ($code === '' || $code === '19.174') {
+            if ($code === '' || $code === '19.174' || in_array($code, self::HIDDEN_MESSAGE_CODES, true)) {
                 continue;
             }
             if (!preg_match('/^\d+(?:\.\d+)?$/D', $code)) {
@@ -810,6 +828,9 @@ class BayrolPoolAccess extends IPSModule
             $label = $mini && $ident === 'WaterTemperature' ? 'Wasser' : $title;
             $displayUnit = $mini && $ident === 'PH' ? '' : '<small>' . $esc($unit) . '</small>';
             $channelStatus = $statusIdent === null ? '' : GetValueString($this->GetGroupedVariableID($statusIdent));
+            if (in_array($channelStatus, self::HIDDEN_MESSAGE_CODES, true)) {
+                $channelStatus = '';
+            }
             if (preg_match('/^\d+\.\d+$/D', $channelStatus)) {
                 $channelStatus = $this->DescribeCode($channelStatus);
             }
@@ -820,11 +841,13 @@ class BayrolPoolAccess extends IPSModule
         }
         $this->SetGroupedValue('DataQuality', implode(' | ', $health));
         $rawValue = fn(string $ident): string => GetValueString($this->GetGroupedVariableID($ident));
-        $alarms = $rawValue('Alarms');
+        $alarms = $this->VisibleAlarmData($rawValue('Alarms'));
+        $systemMessage = $rawValue('SystemMessageCode');
         $rows = [
             'Gerätestatus' => $this->DescribeCode($rawValue('SystemStatus'), self::DEVICE_STATUS_LABELS),
             'Durchfluss' => $this->DescribeCode($rawValue('FlowState'), self::FLOW_STATUS_LABELS),
-            'Systemmeldung' => $this->DescribeCode($rawValue('SystemMessageCode'), self::SYSTEM_MESSAGE_LABELS),
+            'Systemmeldung' => in_array($systemMessage, self::HIDDEN_MESSAGE_CODES, true)
+                ? null : $this->DescribeCode($systemMessage, self::SYSTEM_MESSAGE_LABELS),
             'pH-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('PHDoseRate')) . ' %',
             'Redox-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('RedoxDoseRate')) . ' %',
             'pH-Regelung' => $this->DescribeCode($rawValue('PHEnabled'), self::DOSING_STATUS_LABELS),
@@ -835,6 +858,7 @@ class BayrolPoolAccess extends IPSModule
         ];
         $details = '';
         foreach ($rows as $label => $value) {
+            if ($value === null) continue;
             $details .= '<div class="line"><span>' . $esc($label) . '</span><b>' . $esc($value) . '</b></div>';
         }
         $messages = $this->CurrentMessages($alarms);
@@ -844,7 +868,7 @@ class BayrolPoolAccess extends IPSModule
         }
         $messageItems = implode('', array_map(static fn(string $message): string => '<li>' . $esc($message) . '</li>', $messages));
         $messageSummary = 'Meldungen' . ($messages === [] ? '' : ' (' . count($messages) . ')');
-        $messageBody = $messages === [] ? '<p>Keine Statusmeldungen empfangen</p>' : '<ul>' . $messageItems . '</ul>';
+        $messageBody = $messages === [] ? '<p>Keine Meldungen zur Anzeige</p>' : '<ul>' . $messageItems . '</ul>';
         if ($alarms !== '') {
             $messageBody .= '<details class="raw-alarms" data-panel="raw"><summary>Meldungs-Rohdaten</summary><div class="alarm">' . $esc($alarms) . '</div></details>';
         }

@@ -27,7 +27,7 @@ Ab Version 1.0.2 wird **IP-Symcon 8.2 oder neuer** benötigt.
 5. In der Bayrol-Instanz **Seriennummer** und **Gerätetoken** eintragen. **Dauerverbindung aktivieren** und gegebenenfalls **Messwerte aktiv anfordern** auswählen, dann **Übernehmen** klicken.
 6. **Verbindung prüfen** und **Messwerte jetzt abrufen**. Die Variable **Poolübersicht** öffnet die Visu. Die erste Messung kann vom Cloudserver abhängen.
 
-Oben im Instanzformular stehen der Autor und der Button **GitHub-Dokumentation öffnen**. Die drei Aktionsbuttons stehen in einer Zeile.
+Unten im Instanzformular stehen die drei Aktionsbuttons, **GitHub-Dokumentation öffnen** und die Autorenangabe nebeneinander.
 
 ## Token und Seriennummer der eigenen Anlage
 

@@ -744,7 +744,7 @@ class BayrolPoolAccess extends IPSModule
         if ($code === '') {
             return 'Noch nicht empfangen';
         }
-        return ($labels[$code] ?? 'Bedeutung unbekannt') . ' (' . $code . ')';
+        return $labels[$code] ?? 'Bedeutung unbekannt';
     }
 
     private function CurrentMessages(string $alarmJson): array
@@ -774,9 +774,8 @@ class BayrolPoolAccess extends IPSModule
                 $messages[$code] = $code;
                 continue;
             }
-            $label = $labels[$code] ?? null;
             $message = $this->DescribeCode($code, $labels);
-            $messages[$label ?? $message] = $message;
+            $messages[$message] = $message;
         }
         return array_values($messages);
     }

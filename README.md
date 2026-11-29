@@ -88,7 +88,7 @@ Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis 
 
 
 - Kompaktes Dashboard mit pH, Redox, Wassertemperatur und zwei Themes (Hell/Dunkel). Empfangene pH- und Redox-Statusmeldungen erscheinen direkt beim jeweiligen Messwert, auch in der Mini-Kachel.
-- Die Poolübersicht zeigt bekannte Rohcodes mit Klartext, etwa **Online (17.4)**. Bei fehlender Zuordnung steht **Bedeutung unbekannt** neben dem Code.
+- Die Poolübersicht zeigt bekannte Zustände im Klartext, etwa **Online** oder **Filtration ein**. Für unzugeordnete Zustände erscheint **Bedeutung unbekannt**. Die Symcon-Rohvariablen und die aufklappbaren Meldungs-Rohdaten enthalten die empfangenen Codes.
 - Die Meldungsliste zeigt die aktuell vom Modul empfangenen pH-, Redox- und Systemmeldungen. Meldungs-Rohdaten bleiben aufklappbar. Die Liste enthält keinen historischen Geräteverlauf.
 - Das Gerätebild wird von der BAYROL-Website geladen und kann bei fehlender Erreichbarkeit oder Änderung des Bildpfades entfallen. Bildrechte liegen beim jeweiligen Rechteinhaber.
 

@@ -733,7 +733,7 @@ class BayrolPoolAccess extends IPSModule
         '8.30' => 'Kein Zellstrom',
         '8.31' => 'Tägliche Filterlaufzeit möglicherweise zu kurz',
         '8.32' => 'Chlorkanister leer',
-        '8.33' => 'Alles läuft reibungslos.',
+        '8.33' => 'Alles in Ordnung. Genießen Sie Ihren Pool!',
         '8.34' => 'Software-Neustart',
         '8.35' => 'Anlage eingeschaltet',
         '8.36' => 'Auf Werkseinstellungen zurückgesetzt',
@@ -775,8 +775,7 @@ class BayrolPoolAccess extends IPSModule
                 continue;
             }
             $message = $this->DescribeCode($code, $labels);
-            $key = $code === '8.33' ? self::SYSTEM_MESSAGE_LABELS['19.173'] : $message;
-            $messages[$key] = $message;
+            $messages[$message] = $message;
         }
         return array_values($messages);
     }

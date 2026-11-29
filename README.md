@@ -67,6 +67,7 @@ Die MQTT-Verbindung ist **MQTT 3.1.1 mit WebSocket-Subprotokoll `mqtt`**, Benutz
 | Alarms | Meldungen/JSON | `10` |
 | FlowState | Durchfluss-Rohcode | `5.29` |
 | PHEnabled / RedoxEnabled | Regelung-Rohcode | `5.42` / `5.154` |
+| PHStatus / RedoxStatus | Betriebsmeldungen für pH- und Chlordosierung, z. B. „Gestoppt (pH-Fehler)“ | `5.45` / `5.171` |
 | PHCanister / RedoxCanister | Kanister-Rohcode | `5.80` / `5.169` |
 | Firmware | Firmware | `6.15` |
 | Dashboard | HTMLBox **Poolübersicht** mit aufklappbaren Details | – |
@@ -80,7 +81,7 @@ Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** a
 Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis drei Messwertspalten, fluide Größen und umbrechende Texte. Beide Themes und die aufklappbaren Details bleiben erhalten. Schmale oder niedrige Kacheln benötigen bei Bedarf vertikales Scrollen; die Kachelhöhe wird in Symcon eingestellt. Details zu Änderungen und Prüfung: [Responsive Tests](docs/RESPONSIVE-TESTS.md).
 
 
-- Kompaktes Dashboard mit pH, Redox, Wassertemperatur und zwei Themes (Hell/Dunkel).
+- Kompaktes Dashboard mit pH, Redox, Wassertemperatur und zwei Themes (Hell/Dunkel). Empfangene pH- und Redox-Statusmeldungen erscheinen direkt beim jeweiligen Messwert, auch in der Mini-Kachel.
 - Status und Dosierleistung; Detailbereich unter **Anlagendetails anzeigen** aufklappbar.
 - Das Gerätebild wird von der BAYROL-Website geladen und kann bei fehlender Erreichbarkeit oder Änderung des Bildpfades entfallen. Bildrechte liegen beim jeweiligen Rechteinhaber.
 

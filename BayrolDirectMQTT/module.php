@@ -54,6 +54,8 @@ class BayrolDirectMQTT extends IPSModule
         $this->RegisterVariableBoolean('HasPH', 'pH-Wert empfangen', '~Switch', 45);
         $this->RegisterVariableBoolean('HasRedox', 'Redox-Wert empfangen', '~Switch', 46);
         $this->RegisterVariableBoolean('HasTemperature', 'Temperatur empfangen', '~Switch', 47);
+        $this->RegisterVariableString('PHStatus', 'pH-Status', '', 48);
+        $this->RegisterVariableString('RedoxStatus', 'Redox-Status', '', 49);
     }
     public function ApplyChanges()
     {
@@ -423,7 +425,7 @@ class BayrolDirectMQTT extends IPSModule
             return false;
         }
         // Read-only property identifiers confirmed by HAS log.
-        $codes = ['4.78', '4.82', '4.98', '4.89', '4.90', '1', '10', '5.29', '5.42', '5.154', '5.80', '5.169', '6.15'];
+        $codes = ['4.78', '4.82', '4.98', '4.89', '4.90', '1', '10', '5.29', '5.42', '5.154', '5.80', '5.169', '6.15', '5.45', '5.171'];
         $this->SetDiagnostic('ReadResponseCount', 0);
         $this->SetDiagnostic('ReadAnswers', 'Noch keine Antworten auf diese Anfrage');
         $this->SetBuffer('ReadSeen', '[]');
@@ -507,6 +509,27 @@ class BayrolDirectMQTT extends IPSModule
             case '1': $this->SetValue('SystemStatus', is_scalar($v) ? (string)$v : json_encode($v)); break;
             case '10': $this->SetValue('Alarms', json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); break;
             case '5.29': $this->SetValue('FlowState', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '5.45':
+            case '5.171':
+                if (!is_string($v) && !is_int($v) && !is_float($v)) return false;
+                // Status info values documented in bayrol-poolaccess-mqtt/docs/TOPICS.md.
+                $ph = $code === '5.45';
+                $labels = $ph ? [
+                    '19.157' => 'Gestoppt (pH-Fehler)',
+                    '19.159' => 'pH-Minus-Kanister leer',
+                    '19.160' => 'pH-Plus-Kanister leer',
+                    '19.161' => 'pH zu hoch',
+                    '19.162' => 'pH zu niedrig',
+                ] : [
+                    '19.271' => 'Gestoppt (Redox-Fehler)',
+                    '19.272' => 'Chlorkanister leer',
+                    '19.163' => 'Redox zu hoch',
+                    '19.164' => 'Redox zu niedrig',
+                ];
+                $labels['19.171'] = 'Einschaltverzögerung';
+                $raw = trim((string)$v);
+                $this->SetValue($ph ? 'PHStatus' : 'RedoxStatus', $labels[$raw] ?? $raw);
+                break;
             case '5.42': $this->SetValue('PHEnabled', is_scalar($v) ? (string)$v : json_encode($v)); break;
             case '5.154': $this->SetValue('RedoxEnabled', is_scalar($v) ? (string)$v : json_encode($v)); break;
             case '5.80': $this->SetValue('PHCanister', is_scalar($v) ? (string)$v : json_encode($v)); break;
@@ -524,16 +547,16 @@ class BayrolDirectMQTT extends IPSModule
         $limit = max(120, min(86400, $this->ReadPropertyInteger('StaleAfter')));
         $this->SetValue('ConnectionHealth', $online ? 'MQTT verbunden' : 'MQTT nicht verbunden');
         $fields = [
-            ['pH', 'PH', 'LastPH', 'HasPH', 'pH'],
-            ['Redox', 'Redox', 'LastRedox', 'HasRedox', 'mV'],
-            ['Wassertemperatur', 'WaterTemperature', 'LastTemperature', 'HasTemperature', '°C'],
+            ['pH', 'PH', 'LastPH', 'HasPH', 'pH', 'PHStatus'],
+            ['Redox', 'Redox', 'LastRedox', 'HasRedox', 'mV', 'RedoxStatus'],
+            ['Wassertemperatur', 'WaterTemperature', 'LastTemperature', 'HasTemperature', '°C', null],
         ];
         $theme = $this->ReadPropertyString('VisualTheme') === 'dark' ? 'dark' : 'light';
         $mini = $this->ReadPropertyString('VisualLayout') === 'mini';
         $cards = '';
         $health = [];
         $esc = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        foreach ($fields as [$title, $ident, $timeIdent, $flagIdent, $unit]) {
+        foreach ($fields as [$title, $ident, $timeIdent, $flagIdent, $unit, $statusIdent]) {
             $stamp = GetValueString($this->GetIDForIdent($timeIdent));
             $ts = $stamp !== '' ? strtotime($stamp) : false;
             $valid = GetValueBoolean($this->GetIDForIdent($flagIdent)) || $ts !== false;
@@ -546,8 +569,10 @@ class BayrolDirectMQTT extends IPSModule
             $tone = $ident === 'PH' ? 'ph' : ($ident === 'Redox' ? 'rx' : 'temp');
             $label = $mini && $ident === 'WaterTemperature' ? 'Wasser' : $title;
             $displayUnit = $mini && $ident === 'PH' ? '' : '<small>' . $esc($unit) . '</small>';
+            $channelStatus = $statusIdent === null ? '' : GetValueString($this->GetIDForIdent($statusIdent));
             $cards .= '<div class="metric ' . $tone . '"><div class="metric-top"><span class="metric-icon">' . $icon . '</span><span class="metric-label">' . $esc($label) . '</span></div>'
-               . '<div class="number">' . $esc($value) . $displayUnit . '</div><div class="quality ' . ($stale ? 'stale' : 'fresh') . '">● ' . $esc($quality) . ' <span>· ' . $esc($detail) . '</span></div></div>';
+               . '<div class="number">' . $esc($value) . $displayUnit . '</div><div class="quality ' . ($stale ? 'stale' : 'fresh') . '">● ' . $esc($quality) . ' <span>· ' . $esc($detail) . '</span></div>'
+               . ($channelStatus === '' ? '' : '<div class="quality">' . $esc($channelStatus) . '</div>') . '</div>';
             $health[] = $title . ': ' . $quality;
         }
         $this->SetValue('DataQuality', implode(' | ', $health));

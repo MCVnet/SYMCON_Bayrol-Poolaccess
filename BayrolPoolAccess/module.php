@@ -694,7 +694,7 @@ class BayrolPoolAccess extends IPSModule
         '19.167' => 'Produktion zu niedrig',
         '19.168' => 'Redox-Warnung',
         '19.170' => 'Filtration aus (kein Durchfluss)',
-        '19.173' => 'Alles in Ordnung. Genießen Sie Ihren Pool!',
+        '19.173' => 'Alles läuft reibungslos.',
         '19.174' => 'Keine Störung gemeldet',
         '19.215' => 'Salzgehalt unter dem Sollbereich',
         '19.260' => 'Kein Zellstrom',
@@ -704,7 +704,7 @@ class BayrolPoolAccess extends IPSModule
     ];
 
     // Topic 10 codes documented by the upstream MessagesSensor.
-    private const HIDDEN_MESSAGE_CODES = ['19.173', '8.33'];
+    private const HIDDEN_MESSAGE_CODES = ['8.33'];
 
     private const ALARM_LABELS = [
         '8.5' => 'Filterpumpe aus (kein Signal vom Paddelschalter)',
@@ -749,6 +749,16 @@ class BayrolPoolAccess extends IPSModule
         return $labels[$code] ?? 'Bedeutung unbekannt';
     }
 
+    private function ChannelStatusText(string $status): string
+    {
+        if (in_array($status, self::HIDDEN_MESSAGE_CODES, true)) {
+            return '';
+        }
+        return preg_match('/^\d+\.\d+$/D', $status)
+            ? $this->DescribeCode($status, ['19.173' => self::SYSTEM_MESSAGE_LABELS['19.173']])
+            : $status;
+    }
+
     private function VisibleAlarmData(string $alarmJson): string
     {
         $alarms = json_decode($alarmJson);
@@ -769,9 +779,8 @@ class BayrolPoolAccess extends IPSModule
     {
         $messages = [];
         foreach (['PHStatus', 'RedoxStatus'] as $ident) {
-            $status = GetValueString($this->GetGroupedVariableID($ident));
-            if ($status !== '' && !in_array($status, self::HIDDEN_MESSAGE_CODES, true)) {
-                $status = preg_match('/^\d+\.\d+$/D', $status) ? $this->DescribeCode($status) : $status;
+            $status = $this->ChannelStatusText(GetValueString($this->GetGroupedVariableID($ident)));
+            if ($status !== '') {
                 $messages[$status] = $status;
             }
         }
@@ -828,12 +837,7 @@ class BayrolPoolAccess extends IPSModule
             $label = $mini && $ident === 'WaterTemperature' ? 'Wasser' : $title;
             $displayUnit = $mini && $ident === 'PH' ? '' : '<small>' . $esc($unit) . '</small>';
             $channelStatus = $statusIdent === null ? '' : GetValueString($this->GetGroupedVariableID($statusIdent));
-            if (in_array($channelStatus, self::HIDDEN_MESSAGE_CODES, true)) {
-                $channelStatus = '';
-            }
-            if (preg_match('/^\d+\.\d+$/D', $channelStatus)) {
-                $channelStatus = $this->DescribeCode($channelStatus);
-            }
+            $channelStatus = $this->ChannelStatusText($channelStatus);
             $cards .= '<div class="metric ' . $tone . '"><div class="metric-top"><span class="metric-icon">' . $icon . '</span><span class="metric-label">' . $esc($label) . '</span></div>'
                . '<div class="number">' . $esc($value) . $displayUnit . '</div><div class="quality ' . ($stale ? 'stale' : 'fresh') . '">● ' . $esc($quality) . ' <span>· ' . $esc($detail) . '</span></div>'
                . ($channelStatus === '' ? '' : '<div class="channel-status">' . $esc($channelStatus) . '</div>') . '</div>';

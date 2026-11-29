@@ -5,6 +5,22 @@
       "caption": "BAYROL POOLACCESS | Direkte MQTT-Anbindung. Nur lesender Zugriff. Zugangsdaten bleiben in der lokalen Instanz."
     },
     {
+      "type": "RowLayout",
+      "items": [
+        {
+          "type": "Label",
+          "caption": "Autor: Matthias Vogel",
+          "bold": true
+        },
+        {
+          "type": "Button",
+          "caption": "GitHub-Dokumentation öffnen ↗",
+          "link": true,
+          "onClick": "echo \"https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess#readme\";"
+        }
+      ]
+    },
+    {
       "type": "ExpansionPanel",
       "caption": "1 · Gerätezugang",
       "items": [
@@ -113,19 +129,24 @@
   ],
   "actions": [
     {
-      "type": "Button",
-      "caption": "Verbindung prüfen",
-      "onClick": "echo BAYMQ_Refresh($id) ? GetValueString(IPS_GetObjectIDByIdent(\"Stage\", $id)) : GetValueString(IPS_GetObjectIDByIdent(\"Error\", $id));"
-    },
-    {
-      "type": "Button",
-      "caption": "Messwerte jetzt abrufen",
-      "onClick": "echo BAYMQ_RequestMeasurements($id) ? \"Messwertanfragen gesendet.\" : \"Messwertanfragen konnten nicht gesendet werden. MQTT-Verbindung prüfen.\";"
-    },
-    {
-      "type": "Button",
-      "caption": "Visu aktualisieren",
-      "onClick": "BAYMQ_UpdateDashboard($id); echo GetValueString(IPS_GetObjectIDByIdent(\"DataQuality\", $id));"
+      "type": "RowLayout",
+      "items": [
+        {
+          "type": "Button",
+          "caption": "Verbindung prüfen",
+          "onClick": "echo BAYMQ_Refresh($id) ? GetValueString(IPS_GetObjectIDByIdent(\"Stage\", $id)) : GetValueString(IPS_GetObjectIDByIdent(\"Error\", $id));"
+        },
+        {
+          "type": "Button",
+          "caption": "Messwerte jetzt abrufen",
+          "onClick": "echo BAYMQ_RequestMeasurements($id) ? \"Messwertanfragen gesendet.\" : \"Messwertanfragen konnten nicht gesendet werden. MQTT-Verbindung prüfen.\";"
+        },
+        {
+          "type": "Button",
+          "caption": "Visu aktualisieren",
+          "onClick": "BAYMQ_UpdateDashboard($id); echo GetValueString(IPS_GetObjectIDByIdent(\"DataQuality\", $id));"
+        }
+      ]
     }
   ],
   "status": []

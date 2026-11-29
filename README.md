@@ -10,11 +10,10 @@
 
 Ab Version 1.0.2 wird **IP-Symcon 8.2 oder neuer** benötigt.
 
-1. Den Inhalt dieses Repositorys im Stammverzeichnis des GitHub-Repositories veröffentlichen (nicht in einem zusätzlichen Ordner). `library.json` liegt direkt im Root.
-2. In IP-Symcon: **Kerninstanzen → Module → Hinzufügen**. GitHub-Repository-URL angeben, z. B. `https://github.com/DEIN-ACCOUNT/DEIN-REPO.git`.
-3. Nach dem Laden über **Instanz hinzufügen → Bayrol Direct MQTT** die Instanz anlegen.
-4. Im Erstellungsdialog den vorgeschlagenen **WS Client** auswählen oder von der Management-Konsole anlegen lassen.
-5. Im WS Client die vom Modul geforderten Verbindungsdaten prüfen. **Aktiv** ist bei der Neuanlage vorausgewählt.
+1. In IP-Symcon unter **Kerninstanzen → Module → Hinzufügen** die Repository-URL `https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess.git` eintragen.
+2. Nach dem Laden über **Instanz hinzufügen → Bayrol Direct MQTT** die Instanz anlegen.
+3. Im Erstellungsdialog den vorgeschlagenen **WS Client** auswählen oder von der Management-Konsole anlegen lassen.
+4. Im WS Client die vom Modul geforderten Verbindungsdaten prüfen. **Aktiv** ist bei der Neuanlage vorausgewählt.
 
    | Feld | Erwarteter Wert |
    |---|---|
@@ -25,8 +24,10 @@ Ab Version 1.0.2 wird **IP-Symcon 8.2 oder neuer** benötigt.
    | Header Name | `Sec-WebSocket-Protocol` |
    | Header Wert | `mqtt` |
 
-6. In der Bayrol-Instanz **Seriennummer** und **Gerätetoken** eintragen; anschließend **Dauerverbindung aktivieren** und **Messwerte aktiv anfordern** auswählen. **Übernehmen** klicken.
-7. **Verbindung prüfen** und **Messwerte jetzt abrufen**; die Variable **Poolübersicht** öffnet die Visu. Die erste Messung kann vom Cloudserver abhängen.
+5. In der Bayrol-Instanz **Seriennummer** und **Gerätetoken** eintragen. **Dauerverbindung aktivieren** und gegebenenfalls **Messwerte aktiv anfordern** auswählen, dann **Übernehmen** klicken.
+6. **Verbindung prüfen** und **Messwerte jetzt abrufen**. Die Variable **Poolübersicht** öffnet die Visu. Die erste Messung kann vom Cloudserver abhängen.
+
+Oben im Instanzformular stehen der Autor und der Button **GitHub-Dokumentation öffnen**. Die drei Aktionsbuttons stehen in einer Zeile.
 
 ## Token und Seriennummer der eigenen Anlage
 

@@ -668,48 +668,75 @@ class BayrolPoolAccess extends IPSModule
         $this->SetGroupedValue('LastMeasurement', date('c'));
         return true;
     }
+    private const DEVICE_STATUS_LABELS = ['17.0' => 'Offline', '17.4' => 'Online'];
+    private const DOSING_STATUS_LABELS = ['19.17' => 'Aktiviert', '19.18' => 'Deaktiviert'];
+    private const CANISTER_STATUS_LABELS = ['19.257' => 'Kein Füllstandssensor', '19.258' => 'Voll', '19.259' => 'Leer'];
+
+    // Status descriptions from bayrol-poolaccess-mqtt/docs/TOPICS.md.
+    private const SYSTEM_MESSAGE_LABELS = [
+        '19.148' => 'Salzelektrolyse wegen Gaserkennung gestoppt',
+        '19.150' => 'Salzelektrolyse wegen Redox-Fehler gestoppt',
+        '19.152' => 'Salzelektrolyse wegen Salzmangel gestoppt',
+        '19.156' => 'Salzelektrolyse im Sicherheitsmodus (Redox-Fehler)',
+        '19.158' => 'Gestoppt (pH-Fehler)',
+        '19.159' => 'pH-Minus-Kanister leer',
+        '19.160' => 'pH-Plus-Kanister leer',
+        '19.161' => 'pH zu hoch',
+        '19.162' => 'pH zu niedrig',
+        '19.163' => 'Redox zu hoch',
+        '19.164' => 'Redox zu niedrig',
+        '19.165' => 'Salzgehalt niedrig (Zellschutz)',
+        '19.166' => 'Temperatur niedrig (Zellschutz)',
+        '19.167' => 'Produktion zu niedrig',
+        '19.168' => 'Redox-Warnung',
+        '19.170' => 'Filtration aus (kein Durchfluss)',
+        '19.174' => 'Keine Störung gemeldet',
+        '19.215' => 'Salzgehalt unter dem Sollbereich',
+        '19.260' => 'Kein Zellstrom',
+        '19.272' => 'Chlorkanister leer',
+        '19.302' => 'Gestoppt (Redox-Fehler)',
+        '19.356' => 'Dosierung bei aktueller Pumpenleistung pausiert',
+    ];
+
+    private function DescribeCode(string $code, array $labels = []): string
+    {
+        if ($code === '') {
+            return 'Noch nicht empfangen';
+        }
+        return ($labels[$code] ?? 'Bedeutung unbekannt') . ' (' . $code . ')';
+    }
+
     private function CurrentMessages(string $alarmJson): array
     {
-        // System status descriptions from bayrol-poolaccess-mqtt/docs/TOPICS.md.
-        $labels = [
-            '19.148' => 'Salzelektrolyse wegen Gaserkennung gestoppt',
-            '19.150' => 'Salzelektrolyse wegen Redox-Fehler gestoppt',
-            '19.152' => 'Salzelektrolyse wegen Salzmangel gestoppt',
-            '19.156' => 'Salzelektrolyse im Sicherheitsmodus (Redox-Fehler)',
-            '19.158' => 'Gestoppt (pH-Fehler)',
-            '19.159' => 'pH-Minus-Kanister leer',
-            '19.160' => 'pH-Plus-Kanister leer',
-            '19.161' => 'pH zu hoch',
-            '19.162' => 'pH zu niedrig',
-            '19.163' => 'Redox zu hoch',
-            '19.164' => 'Redox zu niedrig',
-            '19.165' => 'Salzgehalt niedrig (Zellschutz)',
-            '19.166' => 'Temperatur niedrig (Zellschutz)',
-            '19.167' => 'Produktion zu niedrig',
-            '19.168' => 'Redox-Warnung',
-            '19.170' => 'Filtration aus (kein Durchfluss)',
-            '19.174' => '',
-            '19.215' => 'Salzgehalt unter dem Sollbereich',
-            '19.260' => 'Kein Zellstrom',
-            '19.272' => 'Chlorkanister leer',
-            '19.302' => 'Gestoppt (Redox-Fehler)',
-            '19.356' => 'Dosierung bei aktueller Pumpenleistung pausiert',
-        ];
-        $system = GetValueString($this->GetGroupedVariableID('SystemMessageCode'));
-        $messages = [
-            GetValueString($this->GetGroupedVariableID('PHStatus')),
-            GetValueString($this->GetGroupedVariableID('RedoxStatus')),
-            $labels[$system] ?? $system,
-        ];
-        $alarms = json_decode($alarmJson);
-        $entries = is_array($alarms) ? $alarms : ($alarms === null ? [] : [$alarms]);
-        foreach ($entries as $entry) {
-            if (is_string($entry) || is_int($entry) || is_float($entry)) {
-                $raw = trim((string)$entry);
-                $messages[] = $labels[$raw] ?? $raw;
+        $messages = [];
+        foreach (['PHStatus', 'RedoxStatus'] as $ident) {
+            $status = GetValueString($this->GetGroupedVariableID($ident));
+            if ($status !== '') {
+                $status = preg_match('/^\d+\.\d+$/D', $status) ? $this->DescribeCode($status) : $status;
+                $messages[$status] = $status;
             }
         }
-        return array_values(array_unique(array_filter($messages, static fn(string $message): bool => $message !== '')));
+
+        $system = GetValueString($this->GetGroupedVariableID('SystemMessageCode'));
+        $alarms = json_decode($alarmJson);
+        $codes = array_merge([$system], is_array($alarms) ? $alarms : [$alarms]);
+        foreach ($codes as $entry) {
+            if (!is_string($entry) && !is_int($entry) && !is_float($entry)) {
+                continue;
+            }
+            $code = trim((string)$entry);
+            if ($code === '' || $code === '19.174') {
+                continue;
+            }
+            if (!preg_match('/^\d+(?:\.\d+)?$/D', $code)) {
+                $messages[$code] = $code;
+                continue;
+            }
+            $label = self::SYSTEM_MESSAGE_LABELS[$code] ?? null;
+            $message = $this->DescribeCode($code, self::SYSTEM_MESSAGE_LABELS);
+            $messages[$label ?? $message] = $message;
+        }
+        return array_values($messages);
     }
 
     /** Summarize real validity, not default zero values. Called on a minute timer and on data receipt. */
@@ -742,27 +769,28 @@ class BayrolPoolAccess extends IPSModule
             $label = $mini && $ident === 'WaterTemperature' ? 'Wasser' : $title;
             $displayUnit = $mini && $ident === 'PH' ? '' : '<small>' . $esc($unit) . '</small>';
             $channelStatus = $statusIdent === null ? '' : GetValueString($this->GetGroupedVariableID($statusIdent));
+            if (preg_match('/^\d+\.\d+$/D', $channelStatus)) {
+                $channelStatus = $this->DescribeCode($channelStatus);
+            }
             $cards .= '<div class="metric ' . $tone . '"><div class="metric-top"><span class="metric-icon">' . $icon . '</span><span class="metric-label">' . $esc($label) . '</span></div>'
                . '<div class="number">' . $esc($value) . $displayUnit . '</div><div class="quality ' . ($stale ? 'stale' : 'fresh') . '">● ' . $esc($quality) . ' <span>· ' . $esc($detail) . '</span></div>'
                . ($channelStatus === '' ? '' : '<div class="channel-status">' . $esc($channelStatus) . '</div>') . '</div>';
             $health[] = $title . ': ' . $quality;
         }
         $this->SetGroupedValue('DataQuality', implode(' | ', $health));
-        $statusValue = function (string $ident): string {
-            $value = GetValueString($this->GetGroupedVariableID($ident));
-            return $value === '' ? 'Unbekannt' : $value;
-        };
-        $alarms = GetValueString($this->GetGroupedVariableID('Alarms'));
+        $rawValue = fn(string $ident): string => GetValueString($this->GetGroupedVariableID($ident));
+        $alarms = $rawValue('Alarms');
         $rows = [
-            'Gerätestatus (Rohcode)' => $statusValue('SystemStatus'),
-            'Durchfluss (Rohcode)' => $statusValue('FlowState'),
+            'Gerätestatus' => $this->DescribeCode($rawValue('SystemStatus'), self::DEVICE_STATUS_LABELS),
+            'Durchfluss' => $this->DescribeCode($rawValue('FlowState')),
+            'Systemmeldung' => $this->DescribeCode($rawValue('SystemMessageCode'), self::SYSTEM_MESSAGE_LABELS),
             'pH-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('PHDoseRate')) . ' %',
             'Redox-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('RedoxDoseRate')) . ' %',
-            'pH-Regelung (Rohcode)' => $statusValue('PHEnabled'),
-            'Redox-Regelung (Rohcode)' => $statusValue('RedoxEnabled'),
-            'pH-Kanister (Rohcode)' => $statusValue('PHCanister'),
-            'Redox-Kanister (Rohcode)' => $statusValue('RedoxCanister'),
-            'Firmware' => $statusValue('Firmware'),
+            'pH-Regelung' => $this->DescribeCode($rawValue('PHEnabled'), self::DOSING_STATUS_LABELS),
+            'Redox-Regelung' => $this->DescribeCode($rawValue('RedoxEnabled'), self::DOSING_STATUS_LABELS),
+            'pH-Kanister' => $this->DescribeCode($rawValue('PHCanister'), self::CANISTER_STATUS_LABELS),
+            'Redox-Kanister' => $this->DescribeCode($rawValue('RedoxCanister'), self::CANISTER_STATUS_LABELS),
+            'Firmware' => $rawValue('Firmware') ?: 'Noch nicht empfangen',
         ];
         $details = '';
         foreach ($rows as $label => $value) {

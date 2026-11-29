@@ -64,7 +64,9 @@ Die MQTT-Verbindung ist **MQTT 3.1.1 mit WebSocket-Subprotokoll `mqtt`**, Benutz
 | WaterTemperature | Temperatur °C / 10 | `4.98` |
 | PHDoseRate / RedoxDoseRate | Dosierleistung in % | `4.89` / `4.90` |
 | SystemStatus | Gerätestatus **Rohcode** | `1` |
-| Alarms | Meldungen/JSON | `10` |
+| Alarms | Alarm-Rohdaten (JSON) | `10` |
+| SystemMessageCode | Aktuelle Systemmeldung als Rohcode | `5.48` |
+| MessageList | Aktuelle Meldungen als Klartext, eine pro Zeile | `5.45`, `5.171`, `5.48` und auswertbare Einträge aus `10` |
 | FlowState | Durchfluss-Rohcode | `5.29` |
 | PHEnabled / RedoxEnabled | Regelung-Rohcode | `5.42` / `5.154` |
 | PHStatus / RedoxStatus | Betriebsmeldungen für pH- und Chlordosierung, z. B. „Gestoppt (pH-Fehler)“ | `5.45` / `5.171` |
@@ -74,15 +76,17 @@ Die MQTT-Verbindung ist **MQTT 3.1.1 mit WebSocket-Subprotokoll `mqtt`**, Benutz
 
 Alte Identifikatoren bleiben für bestehende Automationen und historische Daten erhalten. Ein initiales `0` ist nicht zwangsläufig ein gültiger Messwert; zur Validierung Empfangs-Flags und Zeitstempel prüfen. Rohcodes nicht ohne verlässliche Codeliste übersetzen.
 
+Die Instanz legt die Unterordner **Messwerte**, **Dosierung**, **Status und Meldungen** und **Verbindung und Diagnose** an. Darin liegen Links auf die Modulvariablen. Die Originale behalten ihre Position im Objektbaum und ihre IDs, damit vorhandene Skripte, Verknüpfungen und Archive weiter funktionieren.
+
 ## Visu
 
-Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** auswählen. Sie zeigt den Verbindungsstatus und die drei Messwerte auf bis zu 280 px Breite. Dosierung, Alarme und Datenqualität stehen unter **Details**. Der **Titel der Mini-Kachel** lässt sich frei ändern. Bei bestehenden Instanzen bleibt zunächst das Standardlayout ausgewählt.
+Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** auswählen. Sie zeigt den Verbindungsstatus und die drei Messwerte auf bis zu 280 px Breite. Statusmeldungen stehen beim jeweiligen Messwert. **Meldungen** zeigt die Anzahl und lässt sich aufklappen. Dosierung und Datenqualität stehen unter **Anlagendetails**. Der **Titel der Mini-Kachel** lässt sich frei ändern. Bei bestehenden Instanzen bleibt zunächst das Standardlayout ausgewählt.
 
 Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis drei Messwertspalten, fluide Größen und umbrechende Texte. Beide Themes und die aufklappbaren Details bleiben erhalten. Schmale oder niedrige Kacheln benötigen bei Bedarf vertikales Scrollen; die Kachelhöhe wird in Symcon eingestellt. Details zu Änderungen und Prüfung: [Responsive Tests](docs/RESPONSIVE-TESTS.md).
 
 
 - Kompaktes Dashboard mit pH, Redox, Wassertemperatur und zwei Themes (Hell/Dunkel). Empfangene pH- und Redox-Statusmeldungen erscheinen direkt beim jeweiligen Messwert, auch in der Mini-Kachel.
-- Status und Dosierleistung; Detailbereich unter **Anlagendetails anzeigen** aufklappbar.
+- Die Meldungsliste zeigt die aktuell vom Modul empfangenen pH-, Redox- und Systemmeldungen. Alarm-Rohdaten bleiben aufklappbar. Die Liste enthält keinen historischen Geräteverlauf.
 - Das Gerätebild wird von der BAYROL-Website geladen und kann bei fehlender Erreichbarkeit oder Änderung des Bildpfades entfallen. Bildrechte liegen beim jeweiligen Rechteinhaber.
 
 ## Updates von vorhandenen Modulen

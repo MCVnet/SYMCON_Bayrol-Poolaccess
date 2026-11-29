@@ -132,7 +132,8 @@
         },
         {
           "type": "Button",
-          "caption": "GitHub-Dokumentation öffnen ↗",
+          "caption": "📖 GitHub-Dokumentation öffnen ↗",
+          "width": "250px",
           "link": true,
           "onClick": "echo \"https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess#readme\";"
         }

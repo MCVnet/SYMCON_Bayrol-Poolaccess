@@ -1,6 +1,6 @@
 # Bayrol PoolAccess – IP-Symcon
 
-![Release](https://img.shields.io/badge/release-v1.0.3-167c9c) ![PHP lint](https://img.shields.io/badge/check-PHP%20syntax-2e9656)
+![Release](https://img.shields.io/badge/release-v1.1.0-167c9c) ![PHP lint](https://img.shields.io/badge/check-PHP%20syntax-2e9656)
 
 **Direkte, lesende Cloud-Anbindung** einer BAYROL Automatic Cl-pH an IP-Symcon via MQTT over WebSocket. Keine externe MQTT-Bridge, kein Home Assistant und kein eigener MQTT-Broker erforderlich.
 
@@ -27,7 +27,7 @@ Ab Version 1.0.2 wird **IP-Symcon 8.2 oder neuer** benötigt.
 5. In der Bayrol-Instanz **Seriennummer** und **Gerätetoken** eintragen. **Dauerverbindung aktivieren** und gegebenenfalls **Messwerte aktiv anfordern** auswählen, dann **Übernehmen** klicken.
 6. **Verbindung prüfen** und **Messwerte jetzt abrufen**. Die Variable **Poolübersicht** öffnet die Visu. Die erste Messung kann vom Cloudserver abhängen.
 
-Unten im Instanzformular steht **GitHub-Dokumentation öffnen** neben den drei Aktionsbuttons. Die Autorenangabe steht in einer eigenen Zeile darunter.
+Unten im Instanzformular steht der breitere Button **📖 GitHub-Dokumentation öffnen ↗** neben den drei Aktionsbuttons. Die Autorenangabe steht in einer eigenen Zeile darunter.
 
 ## Token und Seriennummer der eigenen Anlage
 
@@ -113,7 +113,7 @@ Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis 
 - PHP-Modul: `BayrolDirectMQTT`, Typ 3 (Device), nativer WS Client als Parent; Module-SDK `IPSModule`.
 - Verwendet öffentlich dokumentierte IP-Symcon-Struktur `library.json`, `module.json`, `module.php`, `form.json` und Datenfluss-GUIDs.
 - Die MQTT-Integration ist nur **lesend**; bestehende Abfragen und Datenmodell wurden bewusst nicht grundlegend umgebaut.
-- **Prüfungen für 1.0.3:** PHP-Syntax, JSON, ZIP und simulierter MQTT-Ablauf mit ein- und ausgeschalteter Diagnose. Der Erstellungsdialog, das Update einer bestehenden Instanz und die Live-Verbindung sind in IP-Symcon praktisch zu prüfen.
+- **Prüfungen für 1.1.0:** PHP-Syntax, JSON und simulierte Prüfungen für MQTT-Wiederverbindung, Statusmeldungen und Variablenordner. Der Erstellungsdialog, das Update einer bestehenden Instanz und die Live-Verbindung sind in IP-Symcon praktisch zu prüfen.
 - Vorlage für die MQTT-Cloud-Protokollintegration: [tdenolle/bayrol-poolaccess-mqtt](https://github.com/tdenolle/bayrol-poolaccess-mqtt).
 
 Siehe [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [CHANGELOG.md](CHANGELOG.md) und [LICENSE-NOTICE.md](LICENSE-NOTICE.md).

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-11-29)
+
+- pH- und Redox-Status, aktuelle Meldungsliste und überarbeitete Mini-Kachel.
+- Unterordner mit Links auf die Symcon-Variablen. Vorhandene Variablen-IDs bleiben erhalten.
+- MQTT-Wiederverbindung ohne zweites CONNECT auf derselben WebSocket-Verbindung.
+- Breiter GitHub-Doku-Button mit Buchsymbol neben den Aktionsbuttons. Die Autorenangabe steht darunter.
+
 ## 1.0.3 (2026-11-09)
 
 - Optionale Mini-Kachel mit pH, Redox, Wassertemperatur und Verbindungsstatus in beiden Themes.

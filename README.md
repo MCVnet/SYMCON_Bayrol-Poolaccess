@@ -25,7 +25,7 @@ Ab Version 1.0.2 wird **IP-Symcon 8.2 oder neuer** benötigt.
    | Header Wert | `mqtt` |
 
 5. In der Bayrol-Instanz **Seriennummer** und **Gerätetoken** eintragen. **Dauerverbindung aktivieren** und gegebenenfalls **Messwerte aktiv anfordern** auswählen, dann **Übernehmen** klicken.
-6. **Verbindung prüfen** und **Messwerte jetzt abrufen**. Die Variable **Poolübersicht** öffnet die Visu. Die erste Messung kann vom Cloudserver abhängen.
+6. **Verbindung prüfen** und **Messwerte jetzt abrufen**. Die Variable **Visualisierung** öffnet die Visu. Die erste Messung kann vom Cloudserver abhängen.
 
 Unten im Instanzformular steht der breitere Button **📖 GitHub-Dokumentation öffnen ↗** neben den drei Aktionsbuttons. Die Autorenangabe steht in einer eigenen Zeile darunter.
 
@@ -48,6 +48,7 @@ Unten im Instanzformular steht der breitere Button **📖 GitHub-Dokumentation �
 | 2. Verbindung | StaleAfter | 900 Sekunden; Status veralteter Messwerte |
 | 3. Visu | VisualTheme | `light` = Light & Clean / `dark` = Dark & Premium |
 | 3. Visu | VisualLayout | Standard oder Mini-Kachel |
+| 3. Visu | ShowTileTitle | Blendet die Überschrift und ab Symcon 9.1 auch den äußeren Symcon-Kacheltitel ein oder aus. |
 | 3. Visu | TileTitle | Eigener Titel für die Mini-Kachel. Leer verwendet „Bayrol PoolAccess“. |
 | 4. Diagnose | ShowDiagnostics | Aus. Legt bei Bedarf 20 technische Diagnosevariablen an. |
 
@@ -72,7 +73,7 @@ Die MQTT-Verbindung ist **MQTT 3.1.1 mit WebSocket-Subprotokoll `mqtt`**, Benutz
 | PHStatus / RedoxStatus | Betriebsmeldungen für pH- und Chlordosierung, z. B. „Gestoppt (pH-Fehler)“ | `5.45` / `5.171` |
 | PHCanister / RedoxCanister | Kanister-Rohcode | `5.80` / `5.169` |
 | Firmware | Firmware | `6.15` |
-| Dashboard | HTMLBox **Poolübersicht** mit aufklappbaren Details | – |
+| Dashboard | HTMLBox **Visualisierung** mit aufklappbaren Details | – |
 
 Alte Identifikatoren bleiben für bestehende Automationen und historische Daten erhalten. Ein initiales `0` ist nicht zwangsläufig ein gültiger Messwert; zur Validierung Empfangs-Flags und Zeitstempel prüfen. Rohcodes nicht ohne verlässliche Codeliste übersetzen.
 
@@ -80,9 +81,9 @@ Alle Modulvariablen liegen in drei Unterordnern der Instanz: **Poolübersicht un
 
 ## Visu
 
-In der Kachelvisualisierung die **Instanz Bayrol PoolAccess** als Kachel einfügen. Die Instanz stellt die Poolübersicht direkt bereit und aktualisiert sie bei neuen Messwerten. Die bisherige Variable **Poolübersicht** bleibt für vorhandene HTMLBox-Kacheln verfügbar.
+In der Kachelvisualisierung die **Instanz Bayrol PoolAccess** als Kachel einfügen. Die Instanz stellt die Poolübersicht direkt bereit und aktualisiert sie bei neuen Messwerten. Die Variable **Visualisierung** behält ihre bisherige Objekt-ID für vorhandene HTMLBox-Kacheln.
 
-Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** auswählen. Sie zeigt einen frei einstellbaren Titel sowie pH, Redox und Wassertemperatur mit größerer Schrift auf bis zu 380 px Breite. Verbindungsstatus, Meldungen und Anlagendetails stehen in der Standardansicht. Bei bestehenden Instanzen bleibt zunächst das Standardlayout ausgewählt.
+Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** auswählen. Sie zeigt einen optionalen, frei einstellbaren Titel sowie pH, Redox und Wassertemperatur mit größerer Schrift auf bis zu 380 px Breite. Verbindungsstatus, Meldungen und Anlagendetails stehen in der Standardansicht. Bei bestehenden Instanzen bleibt zunächst das Standardlayout ausgewählt.
 
 Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis drei Messwertspalten, fluide Größen und umbrechende Texte. Beide Themes und die aufklappbaren Details bleiben erhalten. Schmale oder niedrige Kacheln benötigen bei Bedarf vertikales Scrollen; die Kachelhöhe wird in Symcon eingestellt. Details zu Änderungen und Prüfung: [Responsive Tests](docs/RESPONSIVE-TESTS.md).
 

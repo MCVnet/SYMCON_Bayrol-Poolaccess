@@ -25,6 +25,7 @@ class BayrolPoolAccess extends IPSModule
         $this->RegisterPropertyString('VisualTheme', 'light');
         $this->RegisterPropertyString('VisualLayout', 'standard');
         $this->RegisterPropertyString('TileTitle', 'Bayrol PoolAccess');
+        $this->RegisterPropertyBoolean('ShowTileTitle', true);
         $this->RegisterPropertyInteger('StaleAfter', 900);
         $this->RegisterPropertyInteger('Interval', 300);
         $this->RegisterPropertyBoolean('Active', false);
@@ -62,7 +63,7 @@ class BayrolPoolAccess extends IPSModule
         $this->RegisterGroupedVariable('LastPH', 3, 'pH letzte Aktualisierung', '', 33);
         $this->RegisterGroupedVariable('LastRedox', 3, 'Redox letzte Aktualisierung', '', 34);
         $this->RegisterGroupedVariable('LastTemperature', 3, 'Temperatur letzte Aktualisierung', '', 35);
-        $this->RegisterGroupedVariable('Dashboard', 3, 'Poolübersicht', '~HTMLBox', 0);
+        $this->RegisterGroupedVariable('Dashboard', 3, 'Visualisierung', '~HTMLBox', 0);
         $this->RegisterGroupedVariable('DataQuality', 3, 'Messwertqualität', '', 7);
         $this->RegisterGroupedVariable('ConnectionHealth', 3, 'Verbindungsüberwachung', '', 8);
         $this->RegisterGroupedVariable('HasPH', 0, 'pH-Wert empfangen', '~Switch', 45);
@@ -87,6 +88,15 @@ class BayrolPoolAccess extends IPSModule
             foreach ($idents as $ident) {
                 $this->MoveGroupedVariable($ident, $folder);
             }
+        }
+        $dashboard = $this->GetGroupedVariableID('Dashboard');
+        if (IPS_GetName($dashboard) === 'Poolübersicht') {
+            IPS_SetName($dashboard, 'Visualisierung');
+        }
+        if (function_exists('IPS_SetHiddenTitle')) {
+            $hideTitle = !$this->ReadPropertyBoolean('ShowTileTitle');
+            IPS_SetHiddenTitle($this->InstanceID, $hideTitle);
+            IPS_SetHiddenTitle($dashboard, $hideTitle);
         }
         $this->MaintainDiagnostics();
         $this->RemoveLegacyDosingLinks();
@@ -900,7 +910,8 @@ body.mini-layout{padding:6px;font-size:14px;line-height:1.35}
 .mini-layout.dark{--mini-bg:#152a3b;--mini-muted:#b2c5d3;--mini-ph:#5bdac7;--mini-rx:#ff8659;--mini-temp:#69c4f0}
 .mini-header{font-size:15px}
 .mini-header strong{min-width:0}
-.mini-layout .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));gap:6px;margin:8px 0 0}
+.mini-layout .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));gap:6px;margin:0}
+.mini-header + .metrics{margin-top:8px}
 .mini-layout .metric{background:var(--tile);border:1px solid var(--line);border-radius:7px;box-shadow:none;padding:7px}
 .mini-layout .metric-top{gap:4px;color:var(--mini-muted);font-size:12px}
 .mini-layout .metric .metric-icon{font-size:11px;color:var(--mini-ph)}
@@ -920,11 +931,13 @@ CSS;
         $phDose = GetValueInteger($this->GetGroupedVariableID('PHDoseRate'));
         $rxDose = GetValueInteger($this->GetGroupedVariableID('RedoxDoseRate'));
         $html = '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' . $css . '</style></head><body class="' . $theme . ($mini ? ' mini-layout' : '') . '"><main class="shell">';
-        if ($mini) {
+        $showTitle = $this->ReadPropertyBoolean('ShowTileTitle');
+        if ($mini && $showTitle) {
             $tileTitle = trim($this->ReadPropertyString('TileTitle'));
             $html .= '<header class="mini-header"><strong>' . $esc($tileTitle !== '' ? $tileTitle : 'Bayrol PoolAccess') . '</strong></header>';
-        } else {
-            $html .= '<header class="header"><div><h1>Bayrol Automatic Cl-pH</h1><div class="subtitle">Poolübersicht · IP-Symcon</div></div><span class="pill"><span class="dot"></span>' . $onlineText . '</span></header>'
+        } elseif (!$mini) {
+            $heading = $showTitle ? '<div><h1>Bayrol Automatic Cl-pH</h1><div class="subtitle">Poolübersicht · IP-Symcon</div></div>' : '';
+            $html .= '<header class="header">' . $heading . '<span class="pill"><span class="dot"></span>' . $onlineText . '</span></header>'
                 . '<section class="hero"><div class="device"><img src="' . $esc($productImage) . '" alt="Bayrol Automatic Cl-pH" loading="lazy"></div><div><div class="hero-sub">BAYROL AUTOMATIC</div><div class="hero-title">Wasserqualität</div><div class="hero-foot">● ' . ($online ? 'Anlage verbunden' : 'Keine MQTT-Verbindung') . '</div></div></section>';
         }
         $html .= '<section class="metrics">' . $cards . '</section>';

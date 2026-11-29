@@ -85,13 +85,18 @@
           ]
         },
         {
+          "type": "CheckBox",
+          "name": "ShowTileTitle",
+          "caption": "Kacheltitel anzeigen"
+        },
+        {
           "type": "ValidationTextBox",
           "name": "TileTitle",
           "caption": "Titel der Mini-Kachel (Standard: Bayrol PoolAccess)"
         },
         {
           "type": "Label",
-          "caption": "Für die Poolübersicht die Instanz „Bayrol PoolAccess“ direkt zur Kachelvisualisierung hinzufügen. Die Variable „Poolübersicht“ bleibt verfügbar."
+          "caption": "Für die Poolübersicht die Instanz „Bayrol PoolAccess“ direkt zur Kachelvisualisierung hinzufügen. Die Variable „Visualisierung“ bleibt verfügbar."
         }
       ]
     },
@@ -133,7 +138,7 @@
         {
           "type": "Button",
           "caption": "📖 GitHub-Dokumentation öffnen ↗",
-          "width": "250px",
+          "width": "310px",
           "link": true,
           "onClick": "echo \"https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess#readme\";"
         }

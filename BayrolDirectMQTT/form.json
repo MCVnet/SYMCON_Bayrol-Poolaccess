@@ -135,13 +135,13 @@
           "caption": "GitHub-Dokumentation öffnen ↗",
           "link": true,
           "onClick": "echo \"https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess#readme\";"
-        },
-        {
-          "type": "Label",
-          "caption": "Autor: Matthias Vogel",
-          "bold": true
         }
       ]
+    },
+    {
+      "type": "Label",
+      "caption": "Autor: Matthias Vogel",
+      "bold": true
     }
   ],
   "status": []

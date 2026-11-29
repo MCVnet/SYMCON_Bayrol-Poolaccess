@@ -56,6 +56,8 @@ class BayrolDirectMQTT extends IPSModule
         $this->RegisterVariableBoolean('HasTemperature', 'Temperatur empfangen', '~Switch', 47);
         $this->RegisterVariableString('PHStatus', 'pH-Status', '', 48);
         $this->RegisterVariableString('RedoxStatus', 'Redox-Status', '', 49);
+        $this->RegisterVariableString('SystemMessageCode', 'Systemmeldung (Rohcode)', '', 50);
+        $this->RegisterVariableString('MessageList', 'Meldungsliste', '', 51);
     }
     public function ApplyChanges()
     {
@@ -64,6 +66,9 @@ class BayrolDirectMQTT extends IPSModule
         $this->MaintainVariable('HTTPFallbackState', 'HTTP Fallback Status', 3, '', 29, false);
         $this->SetTimerInterval('Refresh', 0);
         $this->SetTimerInterval('HealthCheck', 60000);
+        $this->MaintainVariableGroup('Readings', 'Messwerte', 1, ['PH', 'Redox', 'WaterTemperature', 'LastMeasurement']);
+        $this->MaintainVariableGroup('Dosing', 'Dosierung', 2, ['PHDoseRate', 'RedoxDoseRate', 'PHEnabled', 'RedoxEnabled', 'PHCanister', 'RedoxCanister']);
+        $this->MaintainVariableGroup('Messages', 'Status und Meldungen', 3, ['MessageList', 'PHStatus', 'RedoxStatus', 'SystemMessageCode', 'FlowState', 'SystemStatus', 'Alarms']);
         $this->MaintainDiagnostics();
         $interval = max(60, min(3600, $this->ReadPropertyInteger('ReadInterval')));
         $auto = $this->ReadPropertyBoolean('Active') && $this->ReadPropertyBoolean('ActiveReads');
@@ -162,6 +167,43 @@ class BayrolDirectMQTT extends IPSModule
         ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
+    private function MaintainVariableGroup(string $ident, string $name, int $position, array $variables, array $remove = []): void
+    {
+        $folderIdent = 'BayrolGroup' . $ident;
+        $folder = IPS_FindObjectIDByIdent($folderIdent, $this->InstanceID);
+        if ($folder === false) {
+            $folder = IPS_CreateCategory();
+            IPS_SetParent($folder, $this->InstanceID);
+            IPS_SetIdent($folder, $folderIdent);
+            IPS_SetName($folder, $name);
+            IPS_SetPosition($folder, $position);
+        }
+        if (!IPS_CategoryExists($folder)) {
+            return;
+        }
+        foreach ($remove as $variable) {
+            $link = IPS_FindObjectIDByIdent($variable, $folder);
+            if ($link !== false && IPS_LinkExists($link)) {
+                IPS_DeleteLink($link);
+            }
+        }
+        // Keep the variables at their original parent for SDK access and existing automation.
+        foreach ($variables as $index => $variable) {
+            $target = $this->GetIDForIdent($variable);
+            $link = IPS_FindObjectIDByIdent($variable, $folder);
+            if ($link === false) {
+                $link = IPS_CreateLink();
+                IPS_SetParent($link, $folder);
+                IPS_SetIdent($link, $variable);
+                IPS_SetName($link, IPS_GetName($target));
+                IPS_SetPosition($link, $index + 1);
+            }
+            if (IPS_LinkExists($link) && IPS_GetLink($link)['TargetID'] !== $target) {
+                IPS_SetLinkTargetID($link, $target);
+            }
+        }
+    }
+
     private function MaintainDiagnostics(): void
     {
         $enabled = $this->ReadPropertyBoolean('ShowDiagnostics');
@@ -187,8 +229,17 @@ class BayrolDirectMQTT extends IPSModule
             ['OutgoingReads', 'Ausgehende Leseanfragen', 1, 43],
             ['IncomingPublishes', 'Empfangene PUBLISH Pakete', 1, 44],
         ];
+        $base = ['Connected', 'ConnectionHealth', 'DataQuality', 'Stage', 'Error', 'Firmware',
+            'LastPH', 'LastRedox', 'LastTemperature', 'HasPH', 'HasRedox', 'HasTemperature'];
+        $optional = array_column($diagnostics, 0);
+        if (!$enabled) {
+            $this->MaintainVariableGroup('Diagnostics', 'Verbindung und Diagnose', 4, $base, $optional);
+        }
         foreach ($diagnostics as [$ident, $name, $type, $position]) {
             $this->MaintainVariable($ident, $name, $type, '', $position, $enabled);
+        }
+        if ($enabled) {
+            $this->MaintainVariableGroup('Diagnostics', 'Verbindung und Diagnose', 4, array_merge($base, $optional));
         }
     }
 
@@ -425,7 +476,7 @@ class BayrolDirectMQTT extends IPSModule
             return false;
         }
         // Read-only property identifiers confirmed by HAS log.
-        $codes = ['4.78', '4.82', '4.98', '4.89', '4.90', '1', '10', '5.29', '5.42', '5.154', '5.80', '5.169', '6.15', '5.45', '5.171'];
+        $codes = ['4.78', '4.82', '4.98', '4.89', '4.90', '1', '10', '5.29', '5.42', '5.154', '5.80', '5.169', '6.15', '5.45', '5.171', '5.48'];
         $this->SetDiagnostic('ReadResponseCount', 0);
         $this->SetDiagnostic('ReadAnswers', 'Noch keine Antworten auf diese Anfrage');
         $this->SetBuffer('ReadSeen', '[]');
@@ -509,6 +560,10 @@ class BayrolDirectMQTT extends IPSModule
             case '1': $this->SetValue('SystemStatus', is_scalar($v) ? (string)$v : json_encode($v)); break;
             case '10': $this->SetValue('Alarms', json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); break;
             case '5.29': $this->SetValue('FlowState', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '5.48':
+                if (!is_string($v) && !is_int($v) && !is_float($v)) return false;
+                $this->SetValue('SystemMessageCode', trim((string)$v));
+                break;
             case '5.45':
             case '5.171':
                 if (!is_string($v) && !is_int($v) && !is_float($v)) return false;
@@ -540,6 +595,50 @@ class BayrolDirectMQTT extends IPSModule
         $this->SetValue('LastMeasurement', date('c'));
         return true;
     }
+    private function CurrentMessages(string $alarmJson): array
+    {
+        // System status descriptions from bayrol-poolaccess-mqtt/docs/TOPICS.md.
+        $labels = [
+            '19.148' => 'Salzelektrolyse wegen Gaserkennung gestoppt',
+            '19.150' => 'Salzelektrolyse wegen Redox-Fehler gestoppt',
+            '19.152' => 'Salzelektrolyse wegen Salzmangel gestoppt',
+            '19.156' => 'Salzelektrolyse im Sicherheitsmodus (Redox-Fehler)',
+            '19.158' => 'Gestoppt (pH-Fehler)',
+            '19.159' => 'pH-Minus-Kanister leer',
+            '19.160' => 'pH-Plus-Kanister leer',
+            '19.161' => 'pH zu hoch',
+            '19.162' => 'pH zu niedrig',
+            '19.163' => 'Redox zu hoch',
+            '19.164' => 'Redox zu niedrig',
+            '19.165' => 'Salzgehalt niedrig (Zellschutz)',
+            '19.166' => 'Temperatur niedrig (Zellschutz)',
+            '19.167' => 'Produktion zu niedrig',
+            '19.168' => 'Redox-Warnung',
+            '19.170' => 'Filtration aus (kein Durchfluss)',
+            '19.174' => '',
+            '19.215' => 'Salzgehalt unter dem Sollbereich',
+            '19.260' => 'Kein Zellstrom',
+            '19.272' => 'Chlorkanister leer',
+            '19.302' => 'Gestoppt (Redox-Fehler)',
+            '19.356' => 'Dosierung bei aktueller Pumpenleistung pausiert',
+        ];
+        $system = GetValueString($this->GetIDForIdent('SystemMessageCode'));
+        $messages = [
+            GetValueString($this->GetIDForIdent('PHStatus')),
+            GetValueString($this->GetIDForIdent('RedoxStatus')),
+            $labels[$system] ?? $system,
+        ];
+        $alarms = json_decode($alarmJson);
+        $entries = is_array($alarms) ? $alarms : ($alarms === null ? [] : [$alarms]);
+        foreach ($entries as $entry) {
+            if (is_string($entry) || is_int($entry) || is_float($entry)) {
+                $raw = trim((string)$entry);
+                $messages[] = $labels[$raw] ?? $raw;
+            }
+        }
+        return array_values(array_unique(array_filter($messages, static fn(string $message): bool => $message !== '')));
+    }
+
     /** Summarize real validity, not default zero values. Called on a minute timer and on data receipt. */
     public function UpdateDashboard(): void
     {
@@ -572,7 +671,7 @@ class BayrolDirectMQTT extends IPSModule
             $channelStatus = $statusIdent === null ? '' : GetValueString($this->GetIDForIdent($statusIdent));
             $cards .= '<div class="metric ' . $tone . '"><div class="metric-top"><span class="metric-icon">' . $icon . '</span><span class="metric-label">' . $esc($label) . '</span></div>'
                . '<div class="number">' . $esc($value) . $displayUnit . '</div><div class="quality ' . ($stale ? 'stale' : 'fresh') . '">● ' . $esc($quality) . ' <span>· ' . $esc($detail) . '</span></div>'
-               . ($channelStatus === '' ? '' : '<div class="quality">' . $esc($channelStatus) . '</div>') . '</div>';
+               . ($channelStatus === '' ? '' : '<div class="channel-status">' . $esc($channelStatus) . '</div>') . '</div>';
             $health[] = $title . ': ' . $quality;
         }
         $this->SetValue('DataQuality', implode(' | ', $health));
@@ -596,7 +695,17 @@ class BayrolDirectMQTT extends IPSModule
         foreach ($rows as $label => $value) {
             $details .= '<div class="line"><span>' . $esc($label) . '</span><b>' . $esc($value) . '</b></div>';
         }
-        $alarmText = $alarms !== '' ? $alarms : 'Noch keine Alarmdaten empfangen';
+        $messages = $this->CurrentMessages($alarms);
+        $messageText = implode("\n", $messages);
+        if (GetValueString($this->GetIDForIdent('MessageList')) !== $messageText) {
+            $this->SetValue('MessageList', $messageText);
+        }
+        $messageItems = implode('', array_map(static fn(string $message): string => '<li>' . $esc($message) . '</li>', $messages));
+        $messageSummary = 'Meldungen' . ($messages === [] ? '' : ' (' . count($messages) . ')');
+        $messageBody = $messages === [] ? '<p>Keine Statusmeldungen empfangen</p>' : '<ul>' . $messageItems . '</ul>';
+        if ($alarms !== '') {
+            $messageBody .= '<details class="raw-alarms"><summary>Alarm-Rohdaten</summary><div class="alarm">' . $esc($alarms) . '</div></details>';
+        }
         $productImage = 'https://www.bayrol.de/sites/bayrol/files/product_file/2025-06/Product-Visual_Automatic-Cl-pH_BAYROL-Technik_0.png';
         $css = <<<'CSS'
 /* Responsive HTMLBox: viewport follows the available Symcon tile width. */
@@ -646,8 +755,7 @@ body.mini-layout{padding:4px;font-size:13px;line-height:1.35}
 .mini-status{color:var(--mini-ok)}
 .mini-status.offline{color:var(--mini-alert)}
 .mini-layout .metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,66px),1fr));gap:5px;margin:5px 0 4px}
-.mini-layout .metric{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
-.mini-layout .metric + .metric{border-inline-start:1px solid var(--line);padding-inline-start:6px}
+.mini-layout .metric{background:var(--tile);border:1px solid var(--line);border-radius:7px;box-shadow:none;padding:5px}
 .mini-layout .metric-top{gap:4px;color:var(--mini-muted);font-size:11px}
 .mini-layout .metric .metric-icon{font-size:11px;color:var(--mini-ph)}
 .mini-layout .metric.rx .metric-icon{color:var(--mini-rx)}
@@ -655,7 +763,17 @@ body.mini-layout{padding:4px;font-size:13px;line-height:1.35}
 .mini-layout .number{gap:0 3px;margin:0;font-size:15px;letter-spacing:0;font-variant-numeric:tabular-nums}
 .mini-layout .number small{font-size:11px;color:var(--mini-muted)}
 .mini-layout .quality{display:none}
+.channel-status{font-size:12px;font-weight:650;margin-top:4px}
+.mini-layout .channel-status{font-size:10px;color:var(--mini-muted);line-height:1.3}
+.mini-layout .message-list summary{font-weight:650}
+.message-list{margin:9px 0}
+.message-list ul{margin:0;padding-inline-start:20px}
+.message-list li + li{margin-top:3px}
+.message-list p{margin:0}
+.raw-alarms{margin-top:8px}
+.raw-alarms .alarm{padding:0 8px 8px}
 .mini-layout details{background:none;border:0}
+.mini-layout .message-list{margin:6px 0;border-block:1px solid var(--line)}
 .mini-layout summary{display:list-item;list-style:disclosure-closed;padding:0;min-height:18px;color:var(--mini-muted);font-size:11px}
 .mini-layout details[open] summary{list-style:disclosure-open}
 .mini-layout summary::-webkit-details-marker{display:inline}
@@ -679,10 +797,12 @@ CSS;
         if (!$mini) {
             $html .= '<div class="strip"><span>pH-Dosierung <strong>' . $phDose . ' %</strong></span><span>Redox-Dosierung <strong>' . $rxDose . ' %</strong></span></div>';
         }
-        $summary = $mini ? 'Details' : '<span>⚙ &nbsp; Anlagendetails anzeigen</span><span class="chevron">⌄</span>';
+        $html .= '<details class="message-list"' . (!$mini && $messages !== [] ? ' open' : '') . '><summary>' . $esc($messageSummary)
+            . '</summary><div class="contents">' . $messageBody . '</div></details>';
+        $summary = $mini ? 'Anlagendetails' : '<span>⚙ &nbsp; Anlagendetails anzeigen</span><span class="chevron">⌄</span>';
         $healthDetails = $mini ? '<div class="notice">' . $esc(implode(' · ', $health)) . '</div>' : '';
         $html .= '<details><summary>' . $summary . '</summary><div class="contents">' . $healthDetails . $details
-            . '<div class="alarm"><strong>Alarme &amp; Meldungen</strong><div>' . $esc($alarmText) . '</div></div><div class="notice">Nur Anzeige · Unbekannte Statuscodes bleiben unverändert · Keine Dosiersteuerung</div></div></details>'
+            . '</div></details>'
             . '</main></body></html>';
         $this->SetValue('Dashboard', $html);
     }

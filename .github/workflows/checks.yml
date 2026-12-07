@@ -1,0 +1,25 @@
+name: Module checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install PHP with mbstring
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-mbstring
+      - name: Check PHP and module configuration
+        run: |
+          php -l BayrolPoolAccess/module.php
+          php -l tests/integration.php
+          python3 -m json.tool library.json > /dev/null
+          python3 -m json.tool BayrolPoolAccess/module.json > /dev/null
+          python3 -m json.tool BayrolPoolAccess/form.json > /dev/null
+      - name: Run simulated Symcon integration tests
+        run: php tests/integration.php

@@ -3,8 +3,8 @@
   "author": "Matthias Vogel",
   "name": "Bayrol PoolAccess",
   "url": "https://github.com/MCVnet/SYMCON_Bayrol-Poolaccess",
-  "version": "1.2.0",
-  "build": 107,
+  "version": "1.2.5",
+  "build": 108,
   "date": 0,
   "compatibility": {
     "version": "8.2"

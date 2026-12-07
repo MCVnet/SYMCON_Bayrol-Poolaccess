@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.5 (2026-12-07)
+
+- Für die Module-Store-Kompatibilität liegen Variablen direkt unter der Instanz. Beim Update behalten verschobene Variablen ihre Objekt-IDs.
+- Die Poolübersicht wird bei mehreren MQTT-Nachrichten im selben Empfangsblock einmal aktualisiert.
+- GitHub Actions prüft PHP, die JSON-Konfiguration und simulierte Abläufe für Migration, MQTT und Visualisierung.
+
 ## 1.2.0 (2026-11-29)
 
 - Die Poolübersicht ist direkt als Instanzkachel verfügbar. Die vorhandene HTMLBox-Variable heißt **Visualisierung** und behält ihre Objekt-ID.

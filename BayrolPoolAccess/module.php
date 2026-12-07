@@ -396,7 +396,13 @@ class BayrolPoolAccess extends IPSModule
             || !in_array($this->GetBuffer('MQTTState'), ['connecting', 'subscribing', 'subscribed'], true)) return '';
         $incoming = mb_convert_encoding($obj['Buffer'], 'ISO-8859-1', 'UTF-8');
         $buffer = $this->GetBuffer('MQTTBuffer') . $incoming;
-        if (strlen($buffer) > 2097152) { $this->SetBuffer('MQTTBuffer', ''); $this->errorState('MQTT-Empfangspuffer zu groß'); return ''; }
+        if (strlen($buffer) > 2097152) {
+            $this->SetBuffer('MQTTBuffer', '');
+            $this->errorState('MQTT-Empfangspuffer zu groß');
+            $this->UpdateDashboard();
+            return '';
+        }
+        $dashboardChanged = false;
         try {
             $packets = $this->parsePackets($buffer);
             $this->SetBuffer('MQTTBuffer', $buffer);
@@ -406,7 +412,11 @@ class BayrolPoolAccess extends IPSModule
                 $this->SetDiagnostic('LastPacket', date('c') . ' (Typ ' . $type . ')');
                 if ($type === 2) {
                     if ($this->GetBuffer('MQTTState') !== 'connecting') continue;
-                    if (strlen($body) < 2 || ord($body[1]) !== 0) { $this->errorState('CONNACK abgelehnt'); continue; }
+                    if (strlen($body) < 2 || ord($body[1]) !== 0) {
+                        $this->errorState('CONNACK abgelehnt');
+                        $dashboardChanged = true;
+                        continue;
+                    }
                     $this->SetBuffer('MQTTState', 'subscribing');
                     $this->SetBuffer('LastPing', (string)time());
                     $this->SetValue('Stage', 'MQTT angemeldet; SUBSCRIBE gesendet');
@@ -422,13 +432,17 @@ class BayrolPoolAccess extends IPSModule
                     }
                 } elseif ($type === 9) {
                     if ($this->GetBuffer('MQTTState') !== 'subscribing') continue;
-                    if (strlen($body) < 3 || ord($body[2]) > 2) { $this->errorState('SUBSCRIBE verweigert'); continue; }
+                    if (strlen($body) < 3 || ord($body[2]) > 2) {
+                        $this->errorState('SUBSCRIBE verweigert');
+                        $dashboardChanged = true;
+                        continue;
+                    }
                     $this->SetBuffer('MQTTState', 'subscribed');
                     $this->SetValue('Connected', true);
                     $this->SetValue('Error', '');
                     $this->SetValue('Stage', 'MQTT verbunden, Subscription bestätigt');
                     $this->SetDiagnostic('StreamState', 'Dauerempfang aktiv');
-                    $this->UpdateDashboard();
+                    $dashboardChanged = true;
                     $this->SetDiagnostic('Result', 'MQTT-Verbindung und Subscription erfolgreich. Dauerempfang aktiv.');
                     $this->SetDiagnostic('WireDiagnostics', 'SUBACK bestätigt; Initialabfragen ' . ($this->GetBuffer('AutoReadQueued') === '1' ? 'bereits vor SUBACK gesendet' : 'nicht gesendet'));
                 } elseif ($type === 4 && strlen($body) >= 2) {
@@ -456,7 +470,7 @@ class BayrolPoolAccess extends IPSModule
                     $this->SetDiagnostic('Topics', substr($topic, 0, 180));
                     if ($this->processMeasurement($topic, $payload, trim($this->ReadPropertyString('DeviceSerial')))) {
                         $this->SetDiagnostic('Decoded', $this->GetDiagnosticCounter('Decoded') + 1);
-                        $this->UpdateDashboard();
+                        $dashboardChanged = true;
                         $received = (int)$this->GetBuffer('LastReadEpoch');
                         if ($received > 0 && time() - $received < 120) {
                             $code = substr($topic, strlen('d02/' . trim($this->ReadPropertyString('DeviceSerial')) . '/v/'));
@@ -478,7 +492,14 @@ class BayrolPoolAccess extends IPSModule
                     // PINGRESP received, connection still healthy.
                 }
             }
-        } catch (Throwable $e) { $this->SetBuffer('MQTTBuffer', ''); $this->errorState($e->getMessage()); }
+        } catch (Throwable $e) {
+            $this->SetBuffer('MQTTBuffer', '');
+            $this->errorState($e->getMessage());
+            $dashboardChanged = true;
+        }
+        if ($dashboardChanged) {
+            $this->UpdateDashboard();
+        }
         return '';
     }
     /** Publish allowlisted Bayrol GET topics. No dosage/control commands are generated. */

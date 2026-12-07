@@ -17,7 +17,7 @@ Die MQTT-Anmeldung verwendet Geräte-Token als Benutzername und das Literal `*` 
 
 ## Kompatibilität und Migration
 
-Die Modul-GUID und die Idents der regulären Variablen bleiben beim Update erhalten. Die drei Kategorien enthalten die Originalvariablen. `ApplyChanges()` aktualisiert die Struktur und verwaltet die 20 optionalen Diagnosevariablen. Bei eingeschalteter Diagnose bleiben vorhandene Variablen mit ihren IDs und ihrer Sichtbarkeit erhalten. Bei ausgeschalteter Diagnose werden sie entfernt. MQTT-Protokollzustand und Messwertgültigkeit sind unabhängig von den optionalen Variablen.
+Die Modul-GUID und die Idents der regulären Variablen bleiben beim Update erhalten. Die Originalvariablen liegen direkt unter der Instanz. Bei einem Update werden vorhandene Modulvariablen aus den früheren Unterordnern zurückverschoben. `ApplyChanges()` aktualisiert die Struktur und verwaltet die 20 optionalen Diagnosevariablen. Bei eingeschalteter Diagnose bleiben vorhandene Variablen mit ihren IDs und ihrer Sichtbarkeit erhalten. Bei ausgeschalteter Diagnose werden sie entfernt. MQTT-Protokollzustand und Messwertgültigkeit sind unabhängig von den optionalen Variablen.
 
 ## Review-Checkliste
 

@@ -77,7 +77,7 @@ Die MQTT-Verbindung ist **MQTT 3.1.1 mit WebSocket-Subprotokoll `mqtt`**, Benutz
 
 Alte Identifikatoren bleiben für bestehende Automationen und historische Daten erhalten. Ein initiales `0` ist nicht zwangsläufig ein gültiger Messwert; zur Validierung Empfangs-Flags und Zeitstempel prüfen. Rohcodes nicht ohne verlässliche Codeliste übersetzen.
 
-Alle Modulvariablen liegen in drei Unterordnern der Instanz: **Poolübersicht und Messwerte**, **Dosierung und Meldungen** sowie **Verbindung und Diagnose**. Beim Update werden vorhandene Variablen mit ihren Objekt-IDs und Idents verschoben. Skripte, die Variablen über ihren Ident direkt unter der Instanz suchen, müssen die Suche auf den jeweiligen Ordner umstellen.
+Die Modulvariablen liegen direkt unter der Instanz. Beim Update werden bestehende Variablen aus den früheren Modulordnern mit ihren Objekt-IDs und Idents zur Instanz verschoben. Skripte mit einem festen Pfad über einen früheren Ordner müssen den direkten Pfad verwenden.
 
 ## Visu
 

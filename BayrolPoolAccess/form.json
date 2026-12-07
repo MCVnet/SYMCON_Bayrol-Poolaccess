@@ -123,7 +123,7 @@
         {
           "type": "Button",
           "caption": "Verbindung prüfen",
-          "onClick": "echo BAYMQ_Refresh($id) ? GetValueString(IPS_GetObjectIDByIdent(\"Stage\", IPS_GetObjectIDByIdent(\"BayrolGroupDiagnostics\", $id))) : GetValueString(IPS_GetObjectIDByIdent(\"Error\", IPS_GetObjectIDByIdent(\"BayrolGroupDiagnostics\", $id)));"
+          "onClick": "echo BAYMQ_Refresh($id) ? GetValueString(IPS_GetObjectIDByIdent(\"Stage\", $id)) : GetValueString(IPS_GetObjectIDByIdent(\"Error\", $id));"
         },
         {
           "type": "Button",
@@ -133,7 +133,7 @@
         {
           "type": "Button",
           "caption": "Visu aktualisieren",
-          "onClick": "BAYMQ_UpdateDashboard($id); echo GetValueString(IPS_GetObjectIDByIdent(\"DataQuality\", IPS_GetObjectIDByIdent(\"BayrolGroupDiagnostics\", $id)));"
+          "onClick": "BAYMQ_UpdateDashboard($id); echo GetValueString(IPS_GetObjectIDByIdent(\"DataQuality\", $id));"
         },
         {
           "type": "Button",

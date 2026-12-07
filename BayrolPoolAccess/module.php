@@ -4,13 +4,7 @@ class BayrolPoolAccess extends IPSModule
 {
     private const WSC = '{D68FD31F-0E90-7019-F16C-1949BD3079EF}';
     private const SEND = '{79827379-F36E-4ADA-8A95-5F8D1DC92FA9}';
-    private const GROUPS = [
-        'Readings' => ['Poolübersicht und Messwerte', 1, ['Dashboard', 'PH', 'Redox', 'WaterTemperature', 'LastMeasurement']],
-        'Messages' => ['Dosierung und Meldungen', 2, ['PHDoseRate', 'RedoxDoseRate', 'PHEnabled', 'RedoxEnabled',
-            'PHCanister', 'RedoxCanister', 'MessageList', 'PHStatus', 'RedoxStatus', 'SystemMessageCode', 'FlowState', 'SystemStatus', 'Alarms']],
-        'Diagnostics' => ['Verbindung und Diagnose', 3, ['Connected', 'ConnectionHealth', 'DataQuality', 'Stage', 'Error',
-            'Firmware', 'LastPH', 'LastRedox', 'LastTemperature', 'HasPH', 'HasRedox', 'HasTemperature']],
-    ];
+    private const LEGACY_FOLDERS = ['Readings', 'Messages', 'Diagnostics', 'Dosing'];
 
     public function Create()
     {
@@ -42,37 +36,37 @@ class BayrolPoolAccess extends IPSModule
 
     private function MaintainRegularVariables(): void
     {
-        $this->RegisterGroupedVariable('Stage', 3, 'MQTT Diagnosestatus', '', 1);
-        $this->RegisterGroupedVariable('Error', 3, 'MQTT Fehler', '', 2);
-        $this->RegisterGroupedVariable('Connected', 0, 'MQTT Verbindung hergestellt', '~Switch', 3);
-        $this->RegisterGroupedVariable('PH', 2, 'pH-Wert', '', 10);
-        $this->RegisterGroupedVariable('Redox', 2, 'Redox (mV)', '', 11);
-        $this->RegisterGroupedVariable('WaterTemperature', 2, 'Wassertemperatur (°C)', '', 12);
-        $this->RegisterGroupedVariable('PHDoseRate', 1, 'pH Dosierleistung (%)', '', 13);
-        $this->RegisterGroupedVariable('RedoxDoseRate', 1, 'Redox Dosierleistung (%)', '', 14);
-        $this->RegisterGroupedVariable('SystemStatus', 3, 'Gerätestatus (Rohcode)', '', 15);
-        $this->RegisterGroupedVariable('Alarms', 3, 'Alarmmeldungen (JSON)', '', 16);
-        $this->RegisterGroupedVariable('FlowState', 3, 'Durchfluss (Rohcode)', '', 17);
-        $this->RegisterGroupedVariable('PHEnabled', 3, 'pH Regelung (Rohcode)', '', 18);
-        $this->RegisterGroupedVariable('RedoxEnabled', 3, 'Redox Regelung (Rohcode)', '', 19);
-        $this->RegisterGroupedVariable('PHCanister', 3, 'pH Minus Kanister (Rohcode)', '', 20);
-        $this->RegisterGroupedVariable('RedoxCanister', 3, 'Redox Kanister (Rohcode)', '', 21);
-        $this->RegisterGroupedVariable('Firmware', 3, 'Firmware', '', 22);
-        $this->RegisterGroupedVariable('LastMeasurement', 3, 'Letzter Messwertempfang', '', 23);
+        $this->RegisterLocalVariable('Stage', 3, 'MQTT Diagnosestatus', '', 1);
+        $this->RegisterLocalVariable('Error', 3, 'MQTT Fehler', '', 2);
+        $this->RegisterLocalVariable('Connected', 0, 'MQTT Verbindung hergestellt', '~Switch', 3);
+        $this->RegisterLocalVariable('PH', 2, 'pH-Wert', '', 10);
+        $this->RegisterLocalVariable('Redox', 2, 'Redox (mV)', '', 11);
+        $this->RegisterLocalVariable('WaterTemperature', 2, 'Wassertemperatur (°C)', '', 12);
+        $this->RegisterLocalVariable('PHDoseRate', 1, 'pH Dosierleistung (%)', '', 13);
+        $this->RegisterLocalVariable('RedoxDoseRate', 1, 'Redox Dosierleistung (%)', '', 14);
+        $this->RegisterLocalVariable('SystemStatus', 3, 'Gerätestatus (Rohcode)', '', 15);
+        $this->RegisterLocalVariable('Alarms', 3, 'Alarmmeldungen (JSON)', '', 16);
+        $this->RegisterLocalVariable('FlowState', 3, 'Durchfluss (Rohcode)', '', 17);
+        $this->RegisterLocalVariable('PHEnabled', 3, 'pH Regelung (Rohcode)', '', 18);
+        $this->RegisterLocalVariable('RedoxEnabled', 3, 'Redox Regelung (Rohcode)', '', 19);
+        $this->RegisterLocalVariable('PHCanister', 3, 'pH Minus Kanister (Rohcode)', '', 20);
+        $this->RegisterLocalVariable('RedoxCanister', 3, 'Redox Kanister (Rohcode)', '', 21);
+        $this->RegisterLocalVariable('Firmware', 3, 'Firmware', '', 22);
+        $this->RegisterLocalVariable('LastMeasurement', 3, 'Letzter Messwertempfang', '', 23);
 
-        $this->RegisterGroupedVariable('LastPH', 3, 'pH letzte Aktualisierung', '', 33);
-        $this->RegisterGroupedVariable('LastRedox', 3, 'Redox letzte Aktualisierung', '', 34);
-        $this->RegisterGroupedVariable('LastTemperature', 3, 'Temperatur letzte Aktualisierung', '', 35);
-        $this->RegisterGroupedVariable('Dashboard', 3, 'Visualisierung', '~HTMLBox', 0);
-        $this->RegisterGroupedVariable('DataQuality', 3, 'Messwertqualität', '', 7);
-        $this->RegisterGroupedVariable('ConnectionHealth', 3, 'Verbindungsüberwachung', '', 8);
-        $this->RegisterGroupedVariable('HasPH', 0, 'pH-Wert empfangen', '~Switch', 45);
-        $this->RegisterGroupedVariable('HasRedox', 0, 'Redox-Wert empfangen', '~Switch', 46);
-        $this->RegisterGroupedVariable('HasTemperature', 0, 'Temperatur empfangen', '~Switch', 47);
-        $this->RegisterGroupedVariable('PHStatus', 3, 'pH-Status', '', 48);
-        $this->RegisterGroupedVariable('RedoxStatus', 3, 'Redox-Status', '', 49);
-        $this->RegisterGroupedVariable('SystemMessageCode', 3, 'Systemmeldung (Rohcode)', '', 50);
-        $this->RegisterGroupedVariable('MessageList', 3, 'Meldungsliste', '', 51);
+        $this->RegisterLocalVariable('LastPH', 3, 'pH letzte Aktualisierung', '', 33);
+        $this->RegisterLocalVariable('LastRedox', 3, 'Redox letzte Aktualisierung', '', 34);
+        $this->RegisterLocalVariable('LastTemperature', 3, 'Temperatur letzte Aktualisierung', '', 35);
+        $this->RegisterLocalVariable('Dashboard', 3, 'Visualisierung', '~HTMLBox', 0);
+        $this->RegisterLocalVariable('DataQuality', 3, 'Messwertqualität', '', 7);
+        $this->RegisterLocalVariable('ConnectionHealth', 3, 'Verbindungsüberwachung', '', 8);
+        $this->RegisterLocalVariable('HasPH', 0, 'pH-Wert empfangen', '~Switch', 45);
+        $this->RegisterLocalVariable('HasRedox', 0, 'Redox-Wert empfangen', '~Switch', 46);
+        $this->RegisterLocalVariable('HasTemperature', 0, 'Temperatur empfangen', '~Switch', 47);
+        $this->RegisterLocalVariable('PHStatus', 3, 'pH-Status', '', 48);
+        $this->RegisterLocalVariable('RedoxStatus', 3, 'Redox-Status', '', 49);
+        $this->RegisterLocalVariable('SystemMessageCode', 3, 'Systemmeldung (Rohcode)', '', 50);
+        $this->RegisterLocalVariable('MessageList', 3, 'Meldungsliste', '', 51);
     }
     public function ApplyChanges()
     {
@@ -83,13 +77,7 @@ class BayrolPoolAccess extends IPSModule
         $this->MaintainVariable('HTTPFallbackState', 'HTTP Fallback Status', 3, '', 29, false);
         $this->SetTimerInterval('Refresh', 0);
         $this->SetTimerInterval('HealthCheck', 60000);
-        foreach (self::GROUPS as $group => [$name, $position, $idents]) {
-            $folder = $this->EnsureGroupFolder($group, $name, $position);
-            foreach ($idents as $ident) {
-                $this->MoveGroupedVariable($ident, $folder);
-            }
-        }
-        $dashboard = $this->GetGroupedVariableID('Dashboard');
+        $dashboard = $this->GetIDForIdent('Dashboard');
         if (IPS_GetName($dashboard) === 'Poolübersicht') {
             IPS_SetName($dashboard, 'Visualisierung');
         }
@@ -99,7 +87,7 @@ class BayrolPoolAccess extends IPSModule
             IPS_SetHiddenTitle($dashboard, $hideTitle);
         }
         $this->MaintainDiagnostics();
-        $this->RemoveLegacyDosingLinks();
+        $this->CleanLegacyFolders();
         $interval = max(60, min(3600, $this->ReadPropertyInteger('ReadInterval')));
         $auto = $this->ReadPropertyBoolean('Active') && $this->ReadPropertyBoolean('ActiveReads');
         $this->SetTimerInterval('ReadMeasurements', $auto ? $interval * 1000 : 0);
@@ -110,9 +98,9 @@ class BayrolPoolAccess extends IPSModule
             $this->Refresh();
         } else {
             $this->SetBuffer('MQTTState', 'offline');
-            $this->SetGroupedValue('Connected', false);
-            $this->SetGroupedValue('Error', '');
-            $this->SetGroupedValue('Stage', 'Deaktiviert');
+            $this->SetValue('Connected', false);
+            $this->SetValue('Error', '');
+            $this->SetValue('Stage', 'Deaktiviert');
             $this->SetDiagnostic('StreamState', 'Deaktiviert');
         }
         $this->UpdateDashboard();
@@ -135,7 +123,7 @@ class BayrolPoolAccess extends IPSModule
         $this->SetBuffer('LastMQTTPacket', '0');
         $this->SetBuffer('AutoReadQueued', '0');
         $this->SetBuffer('LastPing', '0');
-        $this->SetGroupedValue('Connected', false);
+        $this->SetValue('Connected', false);
     }
 
     private function RestartWebSocket(int $parent): bool
@@ -148,7 +136,7 @@ class BayrolPoolAccess extends IPSModule
         if (IPS_HasChanges($parent)) {
             return $this->errorState('Offene Änderungen am WS Client zuerst übernehmen.');
         }
-        $this->SetGroupedValue('Connected', false);
+        $this->SetValue('Connected', false);
         try {
             if (!IPS_SetProperty($parent, 'Active', false)) {
                 return $this->errorState('WebSocket konnte nicht getrennt werden.');
@@ -170,8 +158,8 @@ class BayrolPoolAccess extends IPSModule
         } catch (Throwable $e) {
             return $this->errorState('WebSocket-Neustart fehlgeschlagen. WS Client prüfen.');
         }
-        $this->SetGroupedValue('Error', '');
-        $this->SetGroupedValue('Stage', 'WebSocket-Neustart angefordert; warte auf Verbindung');
+        $this->SetValue('Error', '');
+        $this->SetValue('Stage', 'WebSocket-Neustart angefordert; warte auf Verbindung');
         $this->SetDiagnostic('StreamState', 'WebSocket-Neustart angefordert');
         return true;
     }
@@ -197,94 +185,48 @@ class BayrolPoolAccess extends IPSModule
         ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }
 
-    private function GroupFolder(string $group): int|false
+    private function RegisterLocalVariable(string $ident, int $type, string $name, string $profile, int $position): void
     {
-        $folder = IPS_FindObjectIDByIdent('BayrolGroup' . $group, $this->InstanceID);
-        return $folder !== false && IPS_CategoryExists($folder) ? $folder : false;
+        $this->RestoreLegacyVariable($ident);
+        $this->MaintainVariable($ident, $name, $type, $profile, $position, true);
     }
 
-    private function EnsureGroupFolder(string $group, string $name, int $position): int
+    private function RestoreLegacyVariable(string $ident): void
     {
-        $folder = $this->GroupFolder($group);
-        if ($folder === false) {
-            $folder = IPS_CreateCategory();
-            IPS_SetIdent($folder, 'BayrolGroup' . $group);
-            IPS_SetParent($folder, $this->InstanceID);
-        }
-        IPS_SetName($folder, $name);
-        IPS_SetPosition($folder, $position);
-        return $folder;
-    }
-
-    private function FindGroupedVariable(string $ident): int|false
-    {
-        $group = 'Diagnostics';
-        foreach (self::GROUPS as $key => [, , $idents]) {
-            if (in_array($ident, $idents, true)) {
-                $group = $key;
-                break;
-            }
-        }
-        $folder = $this->GroupFolder($group);
-        if ($folder !== false) {
-            $id = IPS_FindObjectIDByIdent($ident, $folder);
-            if ($id !== false && IPS_VariableExists($id)) {
-                return $id;
-            }
-        }
-        $id = IPS_FindObjectIDByIdent($ident, $this->InstanceID);
-        return $id !== false && IPS_VariableExists($id) ? $id : false;
-    }
-
-    private function GetGroupedVariableID(string $ident): int
-    {
-        $id = $this->FindGroupedVariable($ident);
-        if ($id === false) {
-            throw new RuntimeException('Bayrol-Variable fehlt: ' . $ident);
-        }
-        return $id;
-    }
-
-    private function SetGroupedValue(string $ident, mixed $value): void
-    {
-        SetValue($this->GetGroupedVariableID($ident), $value);
-    }
-
-    private function RegisterGroupedVariable(string $ident, int $type, string $name, string $profile, int $position): void
-    {
-        if ($this->FindGroupedVariable($ident) === false) {
-            $this->MaintainVariable($ident, $name, $type, $profile, $position, true);
-        }
-    }
-
-    private function RemoveVariableLink(string $ident, int $folder, int $target): void
-    {
-        $link = IPS_FindObjectIDByIdent($ident, $folder);
-        if ($link !== false && IPS_LinkExists($link) && IPS_GetLink($link)['TargetID'] === $target) {
-            IPS_DeleteLink($link);
-        }
-    }
-
-    private function MoveGroupedVariable(string $ident, int $folder): void
-    {
-        $id = $this->GetGroupedVariableID($ident);
-        if (IPS_GetParent($id) !== $folder) {
-            $this->RemoveVariableLink($ident, $folder, $id);
-            IPS_SetParent($id, $folder);
-        }
-    }
-
-    private function RemoveLegacyDosingLinks(): void
-    {
-        $folder = $this->GroupFolder('Dosing');
-        if ($folder === false) {
+        if (IPS_FindObjectIDByIdent($ident, $this->InstanceID) !== false) {
             return;
         }
-        foreach (['PHDoseRate', 'RedoxDoseRate', 'PHEnabled', 'RedoxEnabled', 'PHCanister', 'RedoxCanister'] as $ident) {
-            $this->RemoveVariableLink($ident, $folder, $this->GetGroupedVariableID($ident));
+        foreach (self::LEGACY_FOLDERS as $suffix) {
+            $folder = IPS_FindObjectIDByIdent('BayrolGroup' . $suffix, $this->InstanceID);
+            if ($folder === false || !IPS_CategoryExists($folder)) {
+                continue;
+            }
+            $variable = IPS_FindObjectIDByIdent($ident, $folder);
+            if ($variable !== false && IPS_VariableExists($variable)) {
+                IPS_SetParent($variable, $this->InstanceID);
+                return;
+            }
         }
-        if (IPS_GetChildrenIDs($folder) === []) {
-            IPS_DeleteCategory($folder);
+    }
+
+    private function CleanLegacyFolders(): void
+    {
+        foreach (self::LEGACY_FOLDERS as $suffix) {
+            $folder = IPS_FindObjectIDByIdent('BayrolGroup' . $suffix, $this->InstanceID);
+            if ($folder === false || !IPS_CategoryExists($folder)) {
+                continue;
+            }
+            foreach (IPS_GetChildrenIDs($folder) as $child) {
+                if (!IPS_LinkExists($child)) continue;
+                $ident = IPS_GetObject($child)['ObjectIdent'];
+                $target = $ident === '' ? false : IPS_FindObjectIDByIdent($ident, $this->InstanceID);
+                if ($target !== false && IPS_VariableExists($target) && IPS_GetLink($child)['TargetID'] === $target) {
+                    IPS_DeleteLink($child);
+                }
+            }
+            if (IPS_GetChildrenIDs($folder) === []) {
+                IPS_DeleteCategory($folder);
+            }
         }
     }
 
@@ -313,25 +255,16 @@ class BayrolPoolAccess extends IPSModule
             ['OutgoingReads', 'Ausgehende Leseanfragen', 1, 43],
             ['IncomingPublishes', 'Empfangene PUBLISH Pakete', 1, 44],
         ];
-        $folder = $this->GroupFolder('Diagnostics');
         foreach ($diagnostics as [$ident, $name, $type, $position]) {
-            if ($enabled) {
-                $this->RegisterGroupedVariable($ident, $type, $name, '', $position);
-                $this->MoveGroupedVariable($ident, $folder);
-            } else {
-                $id = $this->FindGroupedVariable($ident);
-                if ($id !== false) {
-                    $this->RemoveVariableLink($ident, $folder, $id);
-                    IPS_DeleteVariable($id);
-                }
-            }
+            $this->RestoreLegacyVariable($ident);
+            $this->MaintainVariable($ident, $name, $type, '', $position, $enabled);
         }
     }
 
     private function SetDiagnostic(string $ident, int|string $value): void
     {
         if ($this->ReadPropertyBoolean('ShowDiagnostics')) {
-            $this->SetGroupedValue($ident, $value);
+            $this->SetValue($ident, $value);
         }
     }
 
@@ -340,7 +273,7 @@ class BayrolPoolAccess extends IPSModule
         if (!$this->ReadPropertyBoolean('ShowDiagnostics')) {
             return 0;
         }
-        return GetValueInteger($this->GetGroupedVariableID($ident));
+        return GetValueInteger($this->GetIDForIdent($ident));
     }
 
     private function MQTTConnectionKey(int $parent): string
@@ -358,11 +291,11 @@ class BayrolPoolAccess extends IPSModule
     }
     private function errorState(string $message): bool
     {
-        $this->SetGroupedValue('Error', $message);
-        $this->SetGroupedValue('Stage', 'Fehler: ' . $message);
+        $this->SetValue('Error', $message);
+        $this->SetValue('Stage', 'Fehler: ' . $message);
         $this->SetDiagnostic('StreamState', 'Fehler: ' . $message);
         $this->SetDiagnostic('Result', 'Fehler: ' . $message);
-        $this->SetGroupedValue('Connected', false);
+        $this->SetValue('Connected', false);
         return false;
     }
     public function Refresh(): bool
@@ -434,8 +367,8 @@ class BayrolPoolAccess extends IPSModule
         $this->SetBuffer('MQTTState', 'connecting');
         $this->SetBuffer('AutoReadQueued', '0');
         $this->SetBuffer('LastPing', (string)time());
-        $this->SetGroupedValue('Error', '');
-        $this->SetGroupedValue('Stage', 'MQTT-Anmeldung läuft über WebSocket');
+        $this->SetValue('Error', '');
+        $this->SetValue('Stage', 'MQTT-Anmeldung läuft über WebSocket');
         $this->SetDiagnostic('StreamState', 'MQTT CONNECT gesendet; warte auf CONNACK');
         $this->SetDiagnostic('Result', 'MQTT-Anmeldung läuft über WebSocket.');
         $this->SetDiagnostic('LastCheck', date('c'));
@@ -476,7 +409,7 @@ class BayrolPoolAccess extends IPSModule
                     if (strlen($body) < 2 || ord($body[1]) !== 0) { $this->errorState('CONNACK abgelehnt'); continue; }
                     $this->SetBuffer('MQTTState', 'subscribing');
                     $this->SetBuffer('LastPing', (string)time());
-                    $this->SetGroupedValue('Stage', 'MQTT angemeldet; SUBSCRIBE gesendet');
+                    $this->SetValue('Stage', 'MQTT angemeldet; SUBSCRIBE gesendet');
                     $topic = 'd02/' . trim($this->ReadPropertyString('DeviceSerial')) . '/v/#';
                     $subscribe = $this->mqttPacket(0x82, pack('n', 1) . $this->mqttString($topic) . chr(0));
                     $this->sendPacket($subscribe);
@@ -491,9 +424,9 @@ class BayrolPoolAccess extends IPSModule
                     if ($this->GetBuffer('MQTTState') !== 'subscribing') continue;
                     if (strlen($body) < 3 || ord($body[2]) > 2) { $this->errorState('SUBSCRIBE verweigert'); continue; }
                     $this->SetBuffer('MQTTState', 'subscribed');
-                    $this->SetGroupedValue('Connected', true);
-                    $this->SetGroupedValue('Error', '');
-                    $this->SetGroupedValue('Stage', 'MQTT verbunden, Subscription bestätigt');
+                    $this->SetValue('Connected', true);
+                    $this->SetValue('Error', '');
+                    $this->SetValue('Stage', 'MQTT verbunden, Subscription bestätigt');
                     $this->SetDiagnostic('StreamState', 'Dauerempfang aktiv');
                     $this->UpdateDashboard();
                     $this->SetDiagnostic('Result', 'MQTT-Verbindung und Subscription erfolgreich. Dauerempfang aktiv.');
@@ -632,22 +565,22 @@ class BayrolPoolAccess extends IPSModule
         switch ($code) {
             case '4.78':
                 if (!$numeric || (float)$v < 0 || (float)$v > 140) return false;
-                $this->SetGroupedValue('PH', round((float)$v / 10.0, 2)); $this->SetGroupedValue('LastPH', date('c')); $this->SetGroupedValue('HasPH', true); $this->SetDiagnostic('MeasurementSource', 'MQTT – pH aktualisiert'); break;
+                $this->SetValue('PH', round((float)$v / 10.0, 2)); $this->SetValue('LastPH', date('c')); $this->SetValue('HasPH', true); $this->SetDiagnostic('MeasurementSource', 'MQTT – pH aktualisiert'); break;
             case '4.82':
                 if (!$numeric || (float)$v < 0 || (float)$v > 1500) return false;
-                $this->SetGroupedValue('Redox', (float)$v); $this->SetGroupedValue('LastRedox', date('c')); $this->SetGroupedValue('HasRedox', true); $this->SetDiagnostic('MeasurementSource', 'MQTT – Redox aktualisiert'); break;
+                $this->SetValue('Redox', (float)$v); $this->SetValue('LastRedox', date('c')); $this->SetValue('HasRedox', true); $this->SetDiagnostic('MeasurementSource', 'MQTT – Redox aktualisiert'); break;
             case '4.98':
                 if (!$numeric || (float)$v < -200 || (float)$v > 800) return false;
-                $this->SetGroupedValue('WaterTemperature', round((float)$v / 10.0, 2)); $this->SetGroupedValue('LastTemperature', date('c')); $this->SetGroupedValue('HasTemperature', true); $this->SetDiagnostic('MeasurementSource', 'MQTT – Temperatur aktualisiert'); break;
+                $this->SetValue('WaterTemperature', round((float)$v / 10.0, 2)); $this->SetValue('LastTemperature', date('c')); $this->SetValue('HasTemperature', true); $this->SetDiagnostic('MeasurementSource', 'MQTT – Temperatur aktualisiert'); break;
             case '4.89': case '4.90':
                 if (!$numeric || (float)$v < 0 || (float)$v > 100) return false;
-                $this->SetGroupedValue($code === '4.89' ? 'PHDoseRate' : 'RedoxDoseRate', (int)round((float)$v)); break;
-            case '1': $this->SetGroupedValue('SystemStatus', is_scalar($v) ? (string)$v : json_encode($v)); break;
-            case '10': $this->SetGroupedValue('Alarms', json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); break;
-            case '5.29': $this->SetGroupedValue('FlowState', is_scalar($v) ? (string)$v : json_encode($v)); break;
+                $this->SetValue($code === '4.89' ? 'PHDoseRate' : 'RedoxDoseRate', (int)round((float)$v)); break;
+            case '1': $this->SetValue('SystemStatus', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '10': $this->SetValue('Alarms', json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); break;
+            case '5.29': $this->SetValue('FlowState', is_scalar($v) ? (string)$v : json_encode($v)); break;
             case '5.48':
                 if (!is_string($v) && !is_int($v) && !is_float($v)) return false;
-                $this->SetGroupedValue('SystemMessageCode', trim((string)$v));
+                $this->SetValue('SystemMessageCode', trim((string)$v));
                 break;
             case '5.45':
             case '5.171':
@@ -668,16 +601,16 @@ class BayrolPoolAccess extends IPSModule
                 ];
                 $labels['19.171'] = 'Einschaltverzögerung';
                 $raw = trim((string)$v);
-                $this->SetGroupedValue($ph ? 'PHStatus' : 'RedoxStatus', $labels[$raw] ?? $raw);
+                $this->SetValue($ph ? 'PHStatus' : 'RedoxStatus', $labels[$raw] ?? $raw);
                 break;
-            case '5.42': $this->SetGroupedValue('PHEnabled', is_scalar($v) ? (string)$v : json_encode($v)); break;
-            case '5.154': $this->SetGroupedValue('RedoxEnabled', is_scalar($v) ? (string)$v : json_encode($v)); break;
-            case '5.80': $this->SetGroupedValue('PHCanister', is_scalar($v) ? (string)$v : json_encode($v)); break;
-            case '5.169': $this->SetGroupedValue('RedoxCanister', is_scalar($v) ? (string)$v : json_encode($v)); break;
-            case '6.15': $this->SetGroupedValue('Firmware', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '5.42': $this->SetValue('PHEnabled', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '5.154': $this->SetValue('RedoxEnabled', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '5.80': $this->SetValue('PHCanister', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '5.169': $this->SetValue('RedoxCanister', is_scalar($v) ? (string)$v : json_encode($v)); break;
+            case '6.15': $this->SetValue('Firmware', is_scalar($v) ? (string)$v : json_encode($v)); break;
             default: return false;
         }
-        $this->SetGroupedValue('LastMeasurement', date('c'));
+        $this->SetValue('LastMeasurement', date('c'));
         return true;
     }
     private const DEVICE_STATUS_LABELS = ['17.0' => 'Offline', '17.4' => 'Online'];
@@ -768,13 +701,13 @@ class BayrolPoolAccess extends IPSModule
     {
         $messages = [];
         foreach (['PHStatus', 'RedoxStatus'] as $ident) {
-            $status = $this->ChannelStatusText(GetValueString($this->GetGroupedVariableID($ident)));
+            $status = $this->ChannelStatusText(GetValueString($this->GetIDForIdent($ident)));
             if ($status !== '') {
                 $messages[$status] = $status;
             }
         }
 
-        $system = GetValueString($this->GetGroupedVariableID('SystemMessageCode'));
+        $system = GetValueString($this->GetIDForIdent('SystemMessageCode'));
         $alarms = json_decode($alarmJson);
         $codes = array_merge([$system], is_array($alarms) ? $alarms : [$alarms]);
         $labels = self::SYSTEM_MESSAGE_LABELS + self::ALARM_LABELS;
@@ -799,9 +732,9 @@ class BayrolPoolAccess extends IPSModule
     /** Summarize real validity, not default zero values. Called on a minute timer and on data receipt. */
     public function UpdateDashboard(): void
     {
-        $online = GetValueBoolean($this->GetGroupedVariableID('Connected')) && $this->GetBuffer('MQTTState') === 'subscribed';
+        $online = GetValueBoolean($this->GetIDForIdent('Connected')) && $this->GetBuffer('MQTTState') === 'subscribed';
         $limit = max(120, min(86400, $this->ReadPropertyInteger('StaleAfter')));
-        $this->SetGroupedValue('ConnectionHealth', $online ? 'MQTT verbunden' : 'MQTT nicht verbunden');
+        $this->SetValue('ConnectionHealth', $online ? 'MQTT verbunden' : 'MQTT nicht verbunden');
         $fields = [
             ['pH', 'PH', 'LastPH', 'HasPH', 'pH', 'PHStatus'],
             ['Redox', 'Redox', 'LastRedox', 'HasRedox', 'mV', 'RedoxStatus'],
@@ -813,19 +746,19 @@ class BayrolPoolAccess extends IPSModule
         $health = [];
         $esc = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         foreach ($fields as [$title, $ident, $timeIdent, $flagIdent, $unit, $statusIdent]) {
-            $stamp = GetValueString($this->GetGroupedVariableID($timeIdent));
+            $stamp = GetValueString($this->GetIDForIdent($timeIdent));
             $ts = $stamp !== '' ? strtotime($stamp) : false;
-            $valid = GetValueBoolean($this->GetGroupedVariableID($flagIdent)) || $ts !== false;
+            $valid = GetValueBoolean($this->GetIDForIdent($flagIdent)) || $ts !== false;
             $age = $ts === false ? -1 : max(0, time() - $ts);
             $stale = !$valid || $age < 0 || $age > $limit;
             $quality = !$valid ? 'Keine Daten' : ($stale ? 'Veraltet' : 'Aktuell');
-            $value = $valid ? number_format((float) GetValue($this->GetGroupedVariableID($ident)), $ident === 'Redox' ? 0 : ($ident === 'PH' ? 2 : 1), ',', '.') : '—';
+            $value = $valid ? number_format((float) GetValue($this->GetIDForIdent($ident)), $ident === 'Redox' ? 0 : ($ident === 'PH' ? 2 : 1), ',', '.') : '—';
             $detail = $valid && $ts !== false ? date('d.m. H:i', $ts) : 'Nicht empfangen';
             $icon = $ident === 'PH' ? '◉' : ($ident === 'Redox' ? '〰' : '❄');
             $tone = $ident === 'PH' ? 'ph' : ($ident === 'Redox' ? 'rx' : 'temp');
             $label = $mini && $ident === 'WaterTemperature' ? 'Wasser' : $title;
             $displayUnit = $mini && $ident === 'PH' ? '' : '<small>' . $esc($unit) . '</small>';
-            $channelStatus = $statusIdent === null ? '' : GetValueString($this->GetGroupedVariableID($statusIdent));
+            $channelStatus = $statusIdent === null ? '' : GetValueString($this->GetIDForIdent($statusIdent));
             $channelStatus = $this->ChannelStatusText($channelStatus);
             $cards .= '<div class="metric ' . $tone . '"><div class="metric-top"><span class="metric-icon">' . $icon . '</span><span class="metric-label">' . $esc($label) . '</span></div>'
                . '<div class="number">' . $esc($value) . $displayUnit . '</div>'
@@ -833,16 +766,16 @@ class BayrolPoolAccess extends IPSModule
                . ($mini || $channelStatus === '' ? '' : '<div class="channel-status">' . $esc($channelStatus) . '</div>') . '</div>';
             $health[] = $title . ': ' . $quality;
         }
-        $this->SetGroupedValue('DataQuality', implode(' | ', $health));
-        $rawValue = fn(string $ident): string => GetValueString($this->GetGroupedVariableID($ident));
+        $this->SetValue('DataQuality', implode(' | ', $health));
+        $rawValue = fn(string $ident): string => GetValueString($this->GetIDForIdent($ident));
         $alarms = $rawValue('Alarms');
         $systemMessage = $rawValue('SystemMessageCode');
         $rows = [
             'Gerätestatus' => $this->DescribeCode($rawValue('SystemStatus'), self::DEVICE_STATUS_LABELS),
             'Durchfluss' => $this->DescribeCode($rawValue('FlowState'), self::FLOW_STATUS_LABELS),
             'Systemmeldung' => $this->DescribeCode($systemMessage, self::SYSTEM_MESSAGE_LABELS),
-            'pH-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('PHDoseRate')) . ' %',
-            'Redox-Dosierleistung' => GetValueInteger($this->GetGroupedVariableID('RedoxDoseRate')) . ' %',
+            'pH-Dosierleistung' => GetValueInteger($this->GetIDForIdent('PHDoseRate')) . ' %',
+            'Redox-Dosierleistung' => GetValueInteger($this->GetIDForIdent('RedoxDoseRate')) . ' %',
             'pH-Regelung' => $this->DescribeCode($rawValue('PHEnabled'), self::DOSING_STATUS_LABELS),
             'Redox-Regelung' => $this->DescribeCode($rawValue('RedoxEnabled'), self::DOSING_STATUS_LABELS),
             'pH-Kanister' => $this->DescribeCode($rawValue('PHCanister'), self::CANISTER_STATUS_LABELS),
@@ -855,8 +788,8 @@ class BayrolPoolAccess extends IPSModule
         }
         $messages = $this->CurrentMessages($alarms);
         $messageText = implode("\n", $messages);
-        if (GetValueString($this->GetGroupedVariableID('MessageList')) !== $messageText) {
-            $this->SetGroupedValue('MessageList', $messageText);
+        if (GetValueString($this->GetIDForIdent('MessageList')) !== $messageText) {
+            $this->SetValue('MessageList', $messageText);
         }
         $messageItems = implode('', array_map(static fn(string $message): string => '<li>' . $esc($message) . '</li>', $messages));
         $messageSummary = 'Meldungen' . ($messages === [] ? '' : ' (' . count($messages) . ')');
@@ -928,8 +861,8 @@ body.mini-layout{padding:6px;font-size:14px;line-height:1.35}
 .raw-alarms .alarm{padding:0 8px 8px}
 CSS;
         $onlineText = $online ? 'MQTT verbunden' : 'Nicht verbunden';
-        $phDose = GetValueInteger($this->GetGroupedVariableID('PHDoseRate'));
-        $rxDose = GetValueInteger($this->GetGroupedVariableID('RedoxDoseRate'));
+        $phDose = GetValueInteger($this->GetIDForIdent('PHDoseRate'));
+        $rxDose = GetValueInteger($this->GetIDForIdent('RedoxDoseRate'));
         $html = '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' . $css . '</style></head><body class="' . $theme . ($mini ? ' mini-layout' : '') . '"><main class="shell">';
         $showTitle = $this->ReadPropertyBoolean('ShowTileTitle');
         if ($mini && $showTitle) {
@@ -949,7 +882,7 @@ CSS;
                 . '<div class="contents">' . $details . '</div></details>';
         }
         $html .= '</main></body></html>';
-        $dashboardID = $this->GetGroupedVariableID('Dashboard');
+        $dashboardID = $this->GetIDForIdent('Dashboard');
         if (GetValueString($dashboardID) !== $html) {
             SetValue($dashboardID, $html);
             $this->UpdateVisualizationValue($html);
@@ -958,7 +891,7 @@ CSS;
 
     public function GetVisualizationTile(): string
     {
-        $dashboardID = $this->FindGroupedVariable('Dashboard');
+        $dashboardID = IPS_FindObjectIDByIdent('Dashboard', $this->InstanceID);
         $html = $dashboardID === false ? '' : GetValueString($dashboardID);
         if ($html === '') {
             $html = '<!doctype html><html lang="de"><head><meta charset="utf-8"></head><body>'

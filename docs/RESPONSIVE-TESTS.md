@@ -27,14 +27,12 @@ Stand: 07.11.2026. Basis: bereitgestelltes GitHub-Release 1.0.0.
 
 `tests/results.json` enthält das Browserergebnis. Die HTML-Testfixture verwendet das tatsächliche CSS des Moduls und nachgebildetes Dashboard-Markup, keine ausgeführte Symcon-Instanz. Die Doppel-Skalierung verwendet CSS `zoom`, nicht die native Browser-Zoomfunktion. Das offene Details-Attribut wird für den Test gesetzt; Interaktionen und Persistenz nach Dashboard-Aktualisierungen wurden nicht getestet.
 
-## Reproduzieren
+## Einordnung
 
-1. `python3 tests/responsive.py` im Repository ausführen; optional den Pfad zur ursprünglichen 1.0.0-ZIP als Argument übergeben, um den PHP-Vergleich zu wiederholen.
-2. Die erzeugte `tests/layout.html` in Chrome öffnen. Das Ergebnis erscheint oben: `total: 104`, `failed: []`.
-3. PHP-/JSON-Prüfung zusätzlich über den bestehenden GitHub-Actions-Workflow ausführen.
+Dieses Protokoll dokumentiert den historischen Browser-Test für 1.0.1. Die damaligen Testdateien sind im aktuellen Repository nicht enthalten. Die aktuellen PHP-Integrationstests starten mit `php tests/integration.php`. Sie prüfen das erzeugte HTML in einer simulierten Umgebung.
 
 ## Grenzen und Abnahme in Symcon
 
-Lokal ist kein PHP-Interpreter verfügbar; daher wurde kein neuer PHP-Syntaxlauf ausgeführt. Der unveränderte PHP-Code außerhalb des CSS-Nowdocs wurde gegen das Original geprüft. Kein Test an einer laufenden IP-Symcon-Installation oder BAYROL-Cloud, kein Safari-/Firefox- oder physischer Gerätetest. Das externe Produktbild wurde nicht heruntergeladen.
+Für den damaligen Browser-Test wurde kein PHP-Syntaxlauf ausgeführt. Der unveränderte PHP-Code außerhalb des CSS-Nowdocs wurde gegen das Original geprüft. Kein Test an einer laufenden IP-Symcon-Installation oder BAYROL-Cloud, kein Safari-/Firefox- oder physischer Gerätetest. Das externe Produktbild wurde nicht heruntergeladen.
 
 In Symcon beide Themes in schmaler und breiter HTMLBox öffnen, Werte und Status prüfen, Details per Maus/Touch und Tastatur öffnen und schließen. Die Einbettung muss die Breite des HTMLBox-Dokuments an die Kachel weitergeben. Die Höhe bleibt inhaltabhängig: bei niedrigen Kacheln vertikal scrollen bzw. die Kachelhöhe vergrößern. Geöffnete Details können durch die bestehende Dashboard-Neugenerierung zurückgesetzt werden; dieses Verhalten wurde nicht geändert.

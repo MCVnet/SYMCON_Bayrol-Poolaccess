@@ -4,12 +4,12 @@
 
 - `library.json`: Bibliotheks-GUID und Versionsmetadaten.
 - `BayrolPoolAccess/module.json`: Geräte-Modul, kompatibler WS-Parent, API-Prefix `BAYMQ`.
-- `BayrolPoolAccess/module.php`: Protokoll, Parser, Zustandsverwaltung und HTMLBox-Visu.
+- `BayrolPoolAccess/module.php`: Protokoll, Parser, Zustandsverwaltung, Instanzkachel und HTMLBox.
 - `BayrolPoolAccess/form.json`: vier logisch gegliederte Einstellungskategorien.
 
 ## Datenfluss
 
-`BAYROL Cloud (wss://www.bayrol-poolaccess.de:8083)` → `nativer Symcon WS Client (binär)` → `BayrolPoolAccess (MQTT 3.1.1)` → `Symcon Variablen` → `HTMLBox`.
+`BAYROL Cloud (wss://www.bayrol-poolaccess.de:8083)` → `nativer Symcon WS Client (binär)` → `BayrolPoolAccess (MQTT 3.1.1)` → `Symcon Variablen` → `Instanzkachel und HTMLBox`. Mehrere Messwerte aus demselben MQTT-Empfangsblock lösen eine gemeinsame Aktualisierung der Poolübersicht aus.
 
 Seit 1.0.2 fordert `GetCompatibleParents()` einen dedizierten nativen WS Client. URL, MQTT-Subprotokoll, Binärmodus und Zertifikatsprüfung sind Pflichtkonfiguration. `Active` ist bei Neuanlage vorgeschlagen und im Dialog änderbar. Die Management-Konsole übernimmt die Auswahl und Anlage. Die Schnittstelle erfordert Symcon 8.2.
 

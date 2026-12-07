@@ -85,7 +85,7 @@ In der Kachelvisualisierung die **Instanz Bayrol PoolAccess** als Kachel einfüg
 
 Unter **3 · Visualisierung → Kachellayout** lässt sich die **Mini-Kachel** auswählen. Sie zeigt einen optionalen, frei einstellbaren Titel sowie pH, Redox und Wassertemperatur mit größerer Schrift auf bis zu 380 px Breite. Verbindungsstatus, Meldungen und Anlagendetails stehen in der Standardansicht. Bei bestehenden Instanzen bleibt zunächst das Standardlayout ausgewählt.
 
-Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis drei Messwertspalten, fluide Größen und umbrechende Texte. Beide Themes und die aufklappbaren Details bleiben erhalten. Schmale oder niedrige Kacheln benötigen bei Bedarf vertikales Scrollen; die Kachelhöhe wird in Symcon eingestellt. Details zu Änderungen und Prüfung: [Responsive Tests](docs/RESPONSIVE-TESTS.md).
+Die Standardansicht und die Mini-Kachel passen ihr Messwertraster an die verfügbare Breite an. Die Höhe der Kachel wird in Symcon eingestellt. [Historisches Layout-Testprotokoll zu Version 1.0.1](docs/RESPONSIVE-TESTS.md).
 
 
 - Kompaktes Dashboard mit pH, Redox, Wassertemperatur und zwei Themes (Hell/Dunkel). Empfangene pH- und Redox-Statusmeldungen erscheinen direkt beim jeweiligen Messwert, in der Standardansicht.
@@ -112,7 +112,8 @@ Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis 
 2. `git pull` / GitHub-Repository aktualisieren; anschließend Bibliothek unter **Module** aktualisieren.
 3. Bestehende Bayrol MQTT-Instanz weiterverwenden. Falls Skripte, Links oder Archive auf technische Diagnosevariablen verweisen, `ShowDiagnostics` vor dem Update aktivieren und übernehmen, damit die Variablen erhalten bleiben. Bei ausgeschalteter Diagnose werden die 20 bisherigen Diagnosevariablen beim Anwenden der Modulkonfiguration gelöscht.
 4. Instanz öffnen und **Übernehmen** wählen. Den vorhandenen WS Client prüfen. Bei fehlender oder abweichender Konfiguration unter **Gateway ändern** einen passenden Client auswählen oder anlegen.
-5. Das alte **HTML-Diagnose-Modul** ist **nicht** Bestandteil dieses Repositorys; ggf. alte Instanzen separat und kontrolliert entfernen.
+5. Ab **1.2.5** werden vorhandene Modulvariablen aus den früheren Ordnern direkt unter die Instanz verschoben. Links und Archive behalten ihre Ziel-IDs. Skripte mit einem festen Ordnerpfad auf den direkten Pfad umstellen.
+6. Das alte **HTML-Diagnose-Modul** ist **nicht** Bestandteil dieses Repositorys; ggf. alte Instanzen separat und kontrolliert entfernen.
 
 ## Fehlerbehebung
 
@@ -130,7 +131,7 @@ Ab Version 1.0.1 passt sich die HTMLBox an ihre verfügbare Breite an: eine bis 
 - PHP-Modul: `BayrolPoolAccess`, Typ 3 (Device), nativer WS Client als Parent; Module-SDK `IPSModule`.
 - Verwendet öffentlich dokumentierte IP-Symcon-Struktur `library.json`, `module.json`, `module.php`, `form.json` und Datenfluss-GUIDs.
 - Die MQTT-Integration ist nur **lesend**; bestehende Abfragen und Datenmodell wurden bewusst nicht grundlegend umgebaut.
-- **Prüfungen für 1.2.5:** PHP-Syntax, JSON und simulierte Prüfungen für MQTT-Wiederverbindung, Statusmeldungen und Variablenordner. Der Erstellungsdialog, das Update einer bestehenden Instanz und die Live-Verbindung sind in IP-Symcon praktisch zu prüfen.
+- **Prüfungen für 1.2.5:** GitHub Actions prüft PHP, die JSON-Konfiguration und 19 simulierte Fälle. Dazu zählen die Migration mit unveränderten Objekt-IDs, MQTT-Wiederverbindung, Meldungen, beide Kachelansichten und das gebündelte Kachel-Update. Mit PHP und `mbstring` lassen sich die Tests lokal über `php tests/integration.php` ausführen. Die Prüfung in einer laufenden Symcon-Instanz mit BAYROL-Anlage steht aus.
 - Vorlage für die MQTT-Cloud-Protokollintegration: [tdenolle/bayrol-poolaccess-mqtt](https://github.com/tdenolle/bayrol-poolaccess-mqtt).
 
 Siehe [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [CHANGELOG.md](CHANGELOG.md) und [LICENSE-NOTICE.md](LICENSE-NOTICE.md).
